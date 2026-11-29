@@ -30,11 +30,14 @@ fn legal_notice_and_security_link_are_preserved() {
 #[test]
 fn json_schema_doc_matches_the_current_version() {
     let doc = read("docs/json-schema.md");
-    assert!(doc.contains("\"schema_version\": \"2\""));
+    assert!(doc.contains("\"schema_version\": \"3\""));
     assert!(doc.contains("hosts_scanned"));
     assert!(doc.contains("filtered_ports"));
     assert!(doc.contains("`hosts[].open[].version`"));
     assert!(doc.contains("`hosts[].open[].confidence`"));
+    assert!(doc.contains("`hosts[].proto`"));
+    assert!(doc.contains("`hosts[].open_filtered`"));
+    assert!(doc.contains("`hosts[].open_filtered_ports`"));
 }
 
 #[test]
@@ -50,7 +53,7 @@ fn readme_documents_service_detection() {
     let readme = read("README.md");
     assert!(readme.contains("--service"));
     assert!(readme.contains("Service/version detection"));
-    assert!(readme.contains("schema v2"));
+    assert!(readme.contains("schema v3"));
 }
 
 #[test]

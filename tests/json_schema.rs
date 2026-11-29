@@ -1,7 +1,7 @@
 //! Contract tests for the JSON output documented in `docs/json-schema.md`.
 
 use std::io::Write;
-use std::net::TcpListener;
+use std::net::{TcpListener, UdpSocket};
 use std::process::Command;
 
 use serde_json::Value;
@@ -51,9 +51,9 @@ fn assert_key_order(raw: &str, keys: &[&str]) {
 }
 
 #[test]
-fn schema_version_is_two() {
+fn schema_version_is_three() {
     let (_, json) = scan_open_port();
-    assert_eq!(json["schema_version"], "2");
+    assert_eq!(json["schema_version"], "3");
 }
 
 #[test]
@@ -76,7 +76,16 @@ fn host_and_port_keys_are_in_documented_order() {
     let (raw, json) = scan_open_port();
     assert_key_order(
         &raw,
-        &["ip", "open", "closed", "filtered", "filtered_ports"],
+        &[
+            "ip",
+            "open",
+            "closed",
+            "filtered",
+            "filtered_ports",
+            "proto",
+            "open_filtered",
+            "open_filtered_ports",
+        ],
     );
     assert_key_order(
         &raw,
@@ -96,6 +105,9 @@ fn host_and_port_keys_are_in_documented_order() {
     assert!(host["closed"].is_u64());
     assert!(host["filtered"].is_u64());
     assert!(host["filtered_ports"].is_array());
+    assert_eq!(host["proto"], "tcp");
+    assert_eq!(host["open_filtered"], 0);
+    assert_eq!(host["open_filtered_ports"], serde_json::json!([]));
 
     let open = &host["open"][0];
     assert!(open["port"].is_u64());
@@ -152,4 +164,42 @@ fn detected_service_fields_are_populated_with_banner() {
     assert_eq!(open["service"], "ssh");
     assert_eq!(open["version"], "9.6");
     assert_eq!(open["confidence"], "high");
+}
+
+#[test]
+fn udp_silence_uses_open_filtered_fields() {
+    // Hold a bound socket without replying: the datagram is queued, no ICMP
+    // port-unreachable is generated, so the port is open|filtered.
+    let silent = UdpSocket::bind("127.0.0.1:0").expect("bind silent UDP socket");
+    let port = silent.local_addr().unwrap().port();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_rmap"))
+        .args([
+            "127.0.0.1",
+            "-p",
+            &port.to_string(),
+            "-t",
+            "100",
+            "-c",
+            "1",
+            "--no-rescan",
+            "--no-shuffle",
+            "--udp",
+            "--json",
+        ])
+        .output()
+        .expect("run rmap");
+
+    assert!(
+        output.status.success(),
+        "rmap failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let json: Value = serde_json::from_slice(&output.stdout).expect("valid JSON");
+    let host = &json["hosts"][0];
+    assert_eq!(host["proto"], "udp");
+    assert_eq!(host["filtered"], 0);
+    assert_eq!(host["filtered_ports"], serde_json::json!([]));
+    assert_eq!(host["open_filtered"], 1);
+    assert_eq!(host["open_filtered_ports"], serde_json::json!([port]));
 }

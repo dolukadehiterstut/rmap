@@ -37,7 +37,7 @@ pub struct HostOut {
 }
 
 /// Version of the JSON document contract documented in `docs/json-schema.md`.
-pub const JSON_SCHEMA_VERSION: &str = "2";
+pub const JSON_SCHEMA_VERSION: &str = "3";
 
 #[derive(Serialize)]
 pub struct Report {
