@@ -1,0 +1,18 @@
+# Shared benchmark settings. All paths are relative to the repository root.
+[benchmark]
+runs = 5              # measured runs per tool per scenario (minimum 5)
+warmup_runs = 1       # discarded before measurement
+timeout_ms = 1000
+rmap_binary = "target/release/rmap"
+output_dir = "benchmarks/results"
+
+[scan]
+rmap_concurrency = 500
+
+[rmap]
+# Deterministic: no rescan, no shuffle, so timings are comparable and repeatable.
+extra_args = ["--no-rescan", "--no-shuffle"]
+
+[nmap]
+# Connect scan only: no raw sockets, no root, no DNS lookups, no host discovery.
+extra_args = []

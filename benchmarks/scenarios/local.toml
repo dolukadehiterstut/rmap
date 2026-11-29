@@ -1,0 +1,13 @@
+# Controlled loopback baseline. No external network and no authorization needed
+# because all listeners are created by the benchmark itself.
+[scenario]
+name = "local"
+description = "Loopback listeners on ephemeral ports, with closed control ports"
+authorized = true
+fixture = true
+target = "127.0.0.1"
+listener_count = 2
+closed_ports = 2
+
+[scan]
+ports = []  # generated from the fixture

@@ -11,6 +11,9 @@ Semantic Versioning.
 - `--os-detect`: additive, evidence-only OS family heuristics with High/Medium/
   Low/Unknown confidence. No extra probes, raw sockets or packet-level guesses;
   documented in `docs/os-detection.md`.
+- A reproducible `benchmarks/` harness: controlled scenarios, five measured
+  runs per tool, time/CPU/RSS/accuracy/filtered metrics, JSON results and
+  generated Markdown reports. Remote scenarios are fail-closed and outside CI.
 
 ## [0.3.0] - 2026-11-29
 

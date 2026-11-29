@@ -1,0 +1,13 @@
+# Controlled loss scenario. The loss must be applied on a network you control
+# (for example `tc qdisc` on a Linux bridge), and documented in the run notes.
+[scenario]
+name = "packet-loss"
+description = "Authorized path with controlled packet loss (configure externally)"
+authorized = false
+fixture = false
+target = ""
+expected_open = []
+expected_filtered = []
+
+[scan]
+ports = "22,80,443,8080"

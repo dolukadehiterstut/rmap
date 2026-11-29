@@ -1,0 +1,13 @@
+# Firewall-filtered ports on an authorized host. The expected filtered ports
+# must be verified from the host firewall configuration, not guessed.
+[scenario]
+name = "firewall-filtered"
+description = "Authorized host with a known dropped/firewalled port"
+authorized = false
+fixture = false
+target = ""
+expected_open = []
+expected_filtered = []
+
+[scan]
+ports = "22,80,443,9999"

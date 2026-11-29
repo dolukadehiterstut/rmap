@@ -213,7 +213,10 @@ and recovers after clean windows, bounded by `--min-concurrency` and `--max-rate
 
 ## Benchmarks
 
-Full commands, flags and run-by-run timings are in
+The reproducible harness (controlled scenarios, 5 runs per tool, JSON results
+and generated Markdown reports) is in [benchmarks/](benchmarks/README.md):
+`./benchmarks/scripts/run-benchmark.sh local`. Full commands, flags and
+run-by-run timings for the historical snapshot are in
 [docs/benchmark.md](docs/benchmark.md).
 
 ### Local baseline

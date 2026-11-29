@@ -1,0 +1,12 @@
+# Higher-latency, authorized host. Fill in before running.
+[scenario]
+name = "high-latency"
+description = "Authorized host on a higher-latency network path"
+authorized = false
+fixture = false
+target = ""
+expected_open = []
+expected_filtered = []
+
+[scan]
+ports = "22,80,443,8080,8443"

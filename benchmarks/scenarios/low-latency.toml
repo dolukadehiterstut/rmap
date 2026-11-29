@@ -1,0 +1,14 @@
+# Low-latency VPS. Fill in your OWN authorized host before running.
+[scenario]
+name = "low-latency-vps"
+description = "VPS under your control on a low-latency link"
+authorized = false
+fixture = false
+target = ""
+# Ground truth must be verified independently (for example with ss/netstat on
+# the VPS). Accuracy is not measured without it.
+expected_open = []
+expected_filtered = []
+
+[scan]
+ports = "22,80,443,8080"

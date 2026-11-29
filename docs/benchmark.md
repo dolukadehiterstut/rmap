@@ -1,5 +1,10 @@
 # Benchmarks
 
+The reproducible harness lives in [`benchmarks/`](../benchmarks/README.md):
+controlled scenarios, five measured runs per tool, JSON results and generated
+Markdown reports. The numbers below are a dated historical snapshot from before
+that harness; use the harness for new measurements rather than quoting them.
+
 Measured on **2026-11-29** with rmap 0.3.0 and Nmap 7.993 on Linux
 7.3.4-arch1-2 x86_64 (16 vCPU), built with Rust 1.100.0. Timings are wall clock
 around each process measured with Python `perf_counter` (startup included);

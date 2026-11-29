@@ -146,6 +146,78 @@ fn benchmark_doc_reports_real_measurements() {
 }
 
 #[test]
+fn benchmark_harness_is_present_and_fail_closed() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for path in [
+        "benchmarks/README.md",
+        "benchmarks/config/benchmark.toml",
+        "benchmarks/scenarios/local.toml",
+        "benchmarks/scenarios/low-latency.toml",
+        "benchmarks/scenarios/high-latency.toml",
+        "benchmarks/scenarios/packet-loss.toml",
+        "benchmarks/scenarios/filtered.toml",
+        "benchmarks/scripts/run-benchmark.sh",
+        "benchmarks/scripts/run_benchmark.py",
+        "benchmarks/scripts/compare-results.py",
+        "benchmarks/scripts/summarize.py",
+        "benchmarks/results/.gitkeep",
+    ] {
+        assert!(root.join(path).exists(), "missing benchmark file {path}");
+    }
+    let readme = read("README.md");
+    assert!(readme.contains("benchmarks/README.md"));
+    assert!(readme.contains("./benchmarks/scripts/run-benchmark.sh local"));
+    assert!(read("docs/benchmark.md").contains("benchmarks/README.md"));
+
+    let guide = read("benchmarks/README.md");
+    for phrase in [
+        "Five measured runs",
+        "false negatives",
+        "filtered-port agreement",
+        "median and p95",
+        "authorized = true",
+        "external VPS",
+    ] {
+        assert!(
+            guide.contains(phrase),
+            "benchmark guide is missing {phrase:?}"
+        );
+    }
+
+    let runner = read("benchmarks/scripts/run_benchmark.py");
+    for phrase in [
+        "MIN_RUNS = 5",
+        "authorized",
+        "perf_counter",
+        "getrusage",
+        "open_accuracy",
+        "filtered_behaviour",
+    ] {
+        assert!(runner.contains(phrase), "runner is missing {phrase:?}");
+    }
+    let config = read("benchmarks/config/benchmark.toml");
+    assert!(config.contains("--no-rescan"));
+    assert!(config.contains("runs = 5"));
+    for scenario in [
+        "low-latency.toml",
+        "high-latency.toml",
+        "packet-loss.toml",
+        "filtered.toml",
+    ] {
+        let path = format!("benchmarks/scenarios/{scenario}");
+        let data = read(&path);
+        assert!(
+            data.contains("authorized = false"),
+            "{path} is not fail-closed"
+        );
+        assert!(
+            data.contains("target = \"\""),
+            "{path} has an invented target"
+        );
+    }
+}
+
+#[test]
 fn release_assets_pin_version_and_publish_path() {
     let cargo = read("Cargo.toml");
     assert!(cargo.contains("name = \"rmap-scanner\""));
