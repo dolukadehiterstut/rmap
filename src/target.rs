@@ -26,14 +26,21 @@ pub fn normalize(ip: IpAddr) -> IpAddr {
     }
 }
 
+/// Parse an IP literal or CIDR without DNS. Shared by [`resolve`] and the
+/// fuzz targets so malformed input can be tested deterministically and without
+/// network access.
+pub fn parse_literal(target: &str) -> Option<Vec<IpAddr>> {
+    if let Ok(net) = target.parse::<IpNet>() {
+        return Some(net.hosts().take(MAX_CIDR_HOSTS).map(normalize).collect());
+    }
+    target.parse::<IpAddr>().ok().map(|ip| vec![normalize(ip)])
+}
+
 /// Resolve a target string to IP addresses. IPv4/IPv6 literals and CIDR ranges
 /// are accepted; hostnames keep the historical first-address behaviour.
 pub async fn resolve(target: &str) -> Vec<IpAddr> {
-    if let Ok(net) = target.parse::<IpNet>() {
-        return net.hosts().take(MAX_CIDR_HOSTS).map(normalize).collect();
-    }
-    if let Ok(ip) = target.parse::<IpAddr>() {
-        return vec![normalize(ip)];
+    if let Some(ips) = parse_literal(target) {
+        return ips;
     }
     match lookup_host((target, 0)).await {
         Ok(mut addrs) => addrs
@@ -83,6 +90,20 @@ mod tests {
     async fn resolves_cidr_hosts() {
         let ips = resolve("192.168.1.0/30").await;
         assert_eq!(ips.len(), 2);
+    }
+
+    #[test]
+    fn parse_literal_is_pure_and_caps_cidr_hosts() {
+        assert!(parse_literal("").is_none());
+        assert!(parse_literal("not-a-host").is_none());
+        assert_eq!(
+            parse_literal("::ffff:127.0.0.1"),
+            Some(vec!["127.0.0.1".parse::<IpAddr>().unwrap()])
+        );
+        assert_eq!(
+            parse_literal("2001:db8::/64").unwrap().len(),
+            MAX_CIDR_HOSTS
+        );
     }
 
     #[tokio::test]

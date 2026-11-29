@@ -252,16 +252,29 @@ needed for a permanent reference.
 
 - [x] UDP scanning
 - [x] Minimal service/version detection (MIT signature set)
-- [ ] OS fingerprinting heuristics (indicative, not definitive)
+- [x] OS fingerprinting heuristics (indicative, not definitive)
+- [x] Reproducible benchmark harness with JSON/Markdown reports
+- [x] Fuzz targets for target, port and signature parsers
 - [x] IPv6 targets, CIDR and TCP-based host discovery (concurrency capped at 64)
 - [ ] XML output (not planned for 1.0)
 
 ## Development
 
 ```bash
-cargo test
-cargo fmt --all
-cargo clippy --all-targets
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all-targets
+cargo build --release
+cargo package --list
+```
+
+Fuzz the parsers with the isolated workspace in [fuzz/](fuzz/README.md)
+(requires `cargo-fuzz` and nightly):
+
+```bash
+cargo fuzz run target_parser
+cargo fuzz run port_parser
+cargo fuzz run signature_parser
 ```
 
 ## License

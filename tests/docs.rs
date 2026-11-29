@@ -146,6 +146,52 @@ fn benchmark_doc_reports_real_measurements() {
 }
 
 #[test]
+fn fuzz_targets_are_isolated_and_documented() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for path in [
+        "fuzz/Cargo.toml",
+        "fuzz/README.md",
+        "fuzz/fuzz_targets/target_parser.rs",
+        "fuzz/fuzz_targets/port_parser.rs",
+        "fuzz/fuzz_targets/signature_parser.rs",
+    ] {
+        assert!(root.join(path).exists(), "missing fuzz file {path}");
+    }
+    let manifest = read("fuzz/Cargo.toml");
+    assert!(
+        manifest.contains("[workspace]"),
+        "fuzz deps must be isolated"
+    );
+    assert!(manifest.contains("libfuzzer-sys"));
+    assert!(manifest.contains("publish = false"));
+
+    let guide = read("fuzz/README.md");
+    for command in [
+        "cargo fuzz run target_parser",
+        "cargo fuzz run port_parser",
+        "cargo fuzz run signature_parser",
+        "-minimize_crash=1",
+    ] {
+        assert!(guide.contains(command), "fuzz guide is missing {command:?}");
+    }
+    let readme = read("README.md");
+    assert!(readme.contains("fuzz/README.md"));
+    assert!(readme.contains("cargo fuzz run signature_parser"));
+
+    for target in [
+        "fuzz/fuzz_targets/target_parser.rs",
+        "fuzz/fuzz_targets/port_parser.rs",
+        "fuzz/fuzz_targets/signature_parser.rs",
+    ] {
+        let source = read(target);
+        assert!(
+            source.contains("fuzz_target!"),
+            "{target} has no fuzz target"
+        );
+    }
+}
+
+#[test]
 fn benchmark_harness_is_present_and_fail_closed() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     for path in [

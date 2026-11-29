@@ -14,6 +14,9 @@ Semantic Versioning.
 - A reproducible `benchmarks/` harness: controlled scenarios, five measured
   runs per tool, time/CPU/RSS/accuracy/filtered metrics, JSON results and
   generated Markdown reports. Remote scenarios are fail-closed and outside CI.
+- An isolated `fuzz/` workspace with libFuzzer targets for target, port and TOML
+  signature parsing, plus a reproduction guide. A pure `parse_literal` helper
+  keeps fuzzing free of DNS/network access.
 
 ## [0.3.0] - 2026-11-29
 

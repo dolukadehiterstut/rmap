@@ -1,0 +1,33 @@
+# Isolated workspace: fuzzing dependencies never enter the production crate.
+[package]
+name = "rmap-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+rmap-scanner = { path = ".." }
+
+[[bin]]
+name = "target_parser"
+path = "fuzz_targets/target_parser.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "port_parser"
+path = "fuzz_targets/port_parser.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "signature_parser"
+path = "fuzz_targets/signature_parser.rs"
+test = false
+doc = false
+
+[workspace]
