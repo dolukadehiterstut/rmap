@@ -54,6 +54,7 @@ fn local_docs_and_demo_links_exist() {
         "docs/demo.cast",
         "scripts/record-demo.sh",
         "docs/screenshot-service-detection.png",
+        "docs/exit-codes.md",
     ];
     let readme = read("README.md");
     for path in paths {

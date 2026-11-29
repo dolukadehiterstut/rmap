@@ -144,6 +144,17 @@ listener; playback needs `asciinema` (`pip install asciinema`). Play it with
 `asciinema play docs/demo.cast` or regenerate it with
 [`scripts/record-demo.sh`](scripts/record-demo.sh). No remote host is contacted.
 
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | Scan completed (open ports may be present or absent) |
+| `1` | Runtime error: bad port spec, unresolvable target, invalid `--probe-dir` or I/O failure |
+| `2` | Invalid CLI usage, reported by clap (unknown flag, missing target, bad value) |
+
+Open ports do not change the status; parse `--json` output for results. See
+[docs/exit-codes.md](docs/exit-codes.md).
+
 ## How it works
 
 `rmap` shuffles `(ip, port)` pairs and drives them through a bounded

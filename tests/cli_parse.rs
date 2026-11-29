@@ -62,6 +62,14 @@ fn ports_per_host(report: &Value) -> u64 {
 }
 
 #[test]
+fn finished_scan_exits_zero_even_without_open_ports() {
+    let mut args = vec!["127.0.0.1", "-p", "1"];
+    args.extend_from_slice(FAST_FLAGS);
+    let output = rmap(&args);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+}
+
+#[test]
 fn single_port_spec_selects_one_port() {
     let report = scan_json(&[]);
     assert_eq!(ports_per_host(&report), 1);
