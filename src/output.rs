@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use crate::{
     adaptive::AdaptiveSummary,
+    os::OsGuess,
     ports::service_name,
     scan::{ProbeResult, State},
     service::Detector,
@@ -44,6 +45,10 @@ pub struct HostOut {
     /// UDP ports that stayed silent: open or filtered, which UDP cannot tell apart.
     pub open_filtered: usize,
     pub open_filtered_ports: Vec<u16>,
+    /// Additive v3 field, present only with `--os-detect`. A heuristic guess,
+    /// never a definitive OS identification.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub os: Option<OsGuess>,
 }
 
 /// Version of the JSON document contract documented in `docs/json-schema.md`.
@@ -128,6 +133,7 @@ pub fn build_hosts(
             proto,
             open_filtered: acc.open_filtered,
             open_filtered_ports: acc.open_filtered_ports,
+            os: None,
         });
     }
     out_hosts
@@ -204,6 +210,15 @@ fn render_terminal_inner(
             counts.push_str(&format!(", {} open|filtered", h.open_filtered));
         }
         writeln!(out, "\nHost: {}  ({counts})", h.ip).unwrap();
+        if let Some(guess) = &h.os {
+            writeln!(out, "\nOS Detection:").unwrap();
+            writeln!(out, "  OS: {}", guess.family.label()).unwrap();
+            writeln!(out, "  Confidence: {}", guess.confidence.label()).unwrap();
+            writeln!(out, "  Evidence:").unwrap();
+            for reason in &guess.evidence {
+                writeln!(out, "    - {reason}").unwrap();
+            }
+        }
         let mut rows: Vec<(u16, &str, String, &str)> = h
             .open
             .iter()
@@ -393,6 +408,35 @@ mod tests {
     }
 
     #[test]
+    fn terminal_renders_the_heuristic_os_section() {
+        let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
+        let mut hosts = build_hosts(
+            &ips,
+            vec![result("127.0.0.1", 22, State::Open)],
+            false,
+            false,
+            Detector::embedded(),
+        );
+        hosts[0].os = Some(OsGuess {
+            family: crate::os::Family::Linux,
+            confidence: crate::os::Confidence::Medium,
+            evidence: vec!["OpenSSH service signature".to_string()],
+        });
+        let text = render_terminal_without_banner(
+            &hosts,
+            1,
+            1,
+            Duration::from_millis(1),
+            &[],
+            AdaptiveSummary::fixed(1),
+        );
+        assert!(text.contains("OS Detection:"), "{text}");
+        assert!(text.contains("OS: Linux"), "{text}");
+        assert!(text.contains("Confidence: Medium"), "{text}");
+        assert!(text.contains("- OpenSSH service signature"), "{text}");
+    }
+
+    #[test]
     fn terminal_without_banner_keeps_the_report() {
         let text = render_terminal_without_banner(
             &[],
@@ -447,6 +491,7 @@ mod tests {
             proto: "tcp",
             open_filtered: 0,
             open_filtered_ports: Vec::new(),
+            os: None,
         };
         let text = render_terminal(
             &[host],
@@ -510,6 +555,7 @@ mod tests {
             proto: "udp",
             open_filtered: 1,
             open_filtered_ports: vec![123],
+            os: None,
         };
         let text = render_terminal(
             &[host],
@@ -577,6 +623,7 @@ mod tests {
             proto: "tcp",
             open_filtered: 0,
             open_filtered_ports: Vec::new(),
+            os: None,
         };
         let text = render_terminal(
             &[host],
@@ -599,6 +646,7 @@ mod tests {
             proto: "tcp",
             open_filtered: 0,
             open_filtered_ports: Vec::new(),
+            os: None,
         };
         let text = render_terminal(
             &[many],

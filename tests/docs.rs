@@ -42,6 +42,35 @@ fn json_schema_doc_matches_the_current_version() {
     assert!(doc.contains("`hosts[].proto`"));
     assert!(doc.contains("`hosts[].open_filtered`"));
     assert!(doc.contains("`hosts[].open_filtered_ports`"));
+    assert!(doc.contains("`hosts[].os`"));
+    assert!(doc.contains("\"family\""));
+    assert!(doc.contains("\"confidence\""));
+    assert!(doc.contains("\"evidence\""));
+}
+
+#[test]
+fn os_detection_docs_state_the_heuristic_limits() {
+    let readme = read("README.md");
+    let doc = read("docs/os-detection.md");
+    assert!(readme.contains("--os-detect"));
+    assert!(readme.contains("no extra probes"));
+    for phrase in [
+        "no extra probes",
+        "TTL",
+        "TCP window",
+        "Unknown",
+        "High",
+        "Medium",
+        "Low",
+        "Linux",
+        "Windows",
+        "FreeBSD",
+        "OpenBSD",
+        "macOS",
+    ] {
+        assert!(doc.contains(phrase), "OS doc is missing {phrase:?}");
+    }
+    assert!(!doc.contains("definitive identification is possible"));
 }
 
 #[test]
@@ -55,6 +84,7 @@ fn local_docs_and_demo_links_exist() {
         "scripts/record-demo.sh",
         "docs/screenshot-service-detection.png",
         "docs/exit-codes.md",
+        "docs/os-detection.md",
     ];
     let readme = read("README.md");
     for path in paths {

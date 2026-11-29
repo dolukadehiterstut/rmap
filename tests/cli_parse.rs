@@ -180,6 +180,7 @@ fn help_lists_every_existing_flag() {
         "--no-banner",
         "--service",
         "--probe-dir <DIR>",
+        "--os-detect",
         "--ping",
         "--json",
         "--udp",

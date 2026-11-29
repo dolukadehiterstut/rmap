@@ -6,6 +6,7 @@
 
 pub mod adaptive;
 pub mod cli;
+pub mod os;
 pub mod output;
 pub mod ports;
 pub mod probe;
@@ -17,6 +18,7 @@ pub mod util;
 
 pub use adaptive::{AdaptiveConfig, AdaptiveSummary, ControllerState, WindowSample};
 pub use cli::Args;
+pub use os::{Confidence as OsConfidence, Family as OsFamily, OsGuess};
 pub use output::{HostOut, PortOut, Report};
 pub use ports::{parse_ports, service_name};
 pub use scan::{ProbeResult, ScanConfig, State};
@@ -179,10 +181,13 @@ pub async fn run(args: Args) -> Result<(), RunError> {
         );
     }
 
+    // --os-detect reuses the ordinary passive banner read. It never enables
+    // active service probes or any other extra network interaction.
+    let grab_banner = args.banner || args.os_detect;
     let cfg = Arc::new(ScanConfig {
         dur,
         retries: args.retries,
-        banner: args.banner,
+        banner: grab_banner,
         service: args.banner || args.service,
     });
     let mut phases: Vec<(String, Duration)> = Vec::new();
@@ -237,7 +242,7 @@ pub async fn run(args: Args) -> Result<(), RunError> {
             max_conc,
             dur,
             rounds,
-            args.banner,
+            grab_banner,
             args.banner || args.service,
             args.json,
         )
@@ -250,7 +255,12 @@ pub async fn run(args: Args) -> Result<(), RunError> {
         );
     }
 
-    let out_hosts = build_hosts(&ips, all, args.ping, args.udp, &detector);
+    let mut out_hosts = build_hosts(&ips, all, args.ping, args.udp, &detector);
+    if args.os_detect {
+        for host in &mut out_hosts {
+            host.os = Some(os::detect(&host.open));
+        }
+    }
     if !args.json {
         eprint!("\r{:<30}\r", "");
     }

@@ -34,6 +34,8 @@ is used in the usage examples below when DNS resolution is convenient.
 - Smart retries: only timed-out (filtered) ports are retried; RST (closed) returns immediately
 - Randomized scan order to spread load and reduce rate-limit / IDS triggers
 - Service/version detection from [TOML + regex signatures](docs/service-signatures.md) and a lightweight HTTP `HEAD` probe, with port-based fallback (`--service` forces active probes, `-b/--banner` is a legacy alias, `--probe-dir` adds your own signatures)
+- Best-effort OS family hints with `--os-detect`, using only evidence already
+  collected from services and banners ([method and limits](docs/os-detection.md))
 - Machine-readable `--json` output ([schema v3](docs/json-schema.md))
 - Automatically raises the file-descriptor limit on Unix
 
@@ -66,6 +68,9 @@ A checkout can still be built directly with `cargo build --release`.
   labels and versions are evidence, not ground truth.
 - Banners can be stale or deliberately misleading; `--service` probes are still
   heuristics.
+- `--os-detect` is a weak, evidence-only guess: a `connect()` scan cannot observe
+  TTL, TCP window or other packet fingerprints, and containers or proxies can
+  mislead it. It returns `Unknown` when evidence is absent or conflicting.
 - UDP silence is `open|filtered`: an open port and a firewall drop look the same.
 - Signatures from `--probe-dir` are your responsibility; syntax is validated but
   correctness is not.
@@ -86,6 +91,9 @@ rmap 10.0.0.5 -p 1-65535 -c 5000 --json > scan.json
 
 # UDP scan; unresponsive ports are ambiguous, so they are open|filtered
 rmap 10.0.0.5 --udp --top 50
+
+# Heuristic OS-family hint from the banners the scan already collects
+rmap 192.168.1.10 --top 50 --service --os-detect
 ```
 
 ```
@@ -107,11 +115,21 @@ Options:
       --no-banner              Suppress the ASCII banner in terminal output
       --service                Force active service probes (also enabled by --banner)
       --probe-dir <DIR>        TOML service signatures; overrides embedded signatures
+      --os-detect              Best-effort OS family hint from existing evidence
       --ping                   Host discovery before scanning
       --json                   JSON output
       --udp                    Scan UDP ports instead of TCP
       --no-shuffle             Disable randomized scan order
 ```
+
+### OS detection (heuristic)
+
+`--os-detect` adds an `OS Detection` block to terminal reports and an optional
+`os` object to JSON hosts. It classifies only service names, versions and
+banners already collected by the scan, with **no extra probes and no raw
+packet data**. Families: Linux, Windows, FreeBSD, OpenBSD, macOS or Unknown;
+confidence: High, Medium, Low or Unknown. See
+[docs/os-detection.md](docs/os-detection.md) before relying on a guess.
 
 IPv6 targets use a 64-probe concurrency cap; rmap prints a notice when it applies.
 

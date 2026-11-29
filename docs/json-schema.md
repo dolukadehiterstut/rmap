@@ -6,7 +6,10 @@ stderr, so stdout can be piped directly into `jq` or another consumer.
 Current version: **`"schema_version": "3"`**.
 
 v3 adds `proto`, `open_filtered` and `open_filtered_ports` to each host and keeps
-every v2 key in the same order. `open|filtered` is UDP-specific: a silent UDP
+every v2 key in the same order. Version 3.1 adds an **optional, additive**
+`hosts[].os` object when `--os-detect` is used; `schema_version` remains `"3"`
+because all v3 keys, types and their order are unchanged. Strict schema
+validators should allow this extra host property. `open|filtered` is UDP-specific: a silent UDP
 port may be open or blocked by a firewall, so the two cases cannot be told apart
 without a response. Service labels and versions come from the embedded TOML+regex
 signature table (or user files passed with `--probe-dir`); `version` is a regex capture,
@@ -20,7 +23,7 @@ relying on position.
 
 ```
 top level: schema_version, hosts_scanned, ports_per_host, duration_ms, hosts
-host:      ip, open, closed, filtered, filtered_ports, proto, open_filtered, open_filtered_ports
+host:      ip, open, closed, filtered, filtered_ports, proto, open_filtered, open_filtered_ports, [os]
 port:      port, state, service, version, confidence, banner
 ```
 
@@ -46,7 +49,11 @@ port:      port, state, service, version, confidence, banner
 | `hosts[].open[].service` | string | Detected service label, or the port-based label, or `"unknown"`. |
 | `hosts[].open[].version` | string or null | Version captured by the matching signature regex, when available. |
 | `hosts[].open[].confidence` | string or null | `"high"`, `"medium"` or `"low"`; null when there is no evidence at all. |
-| `hosts[].open[].banner` | string or null | Banner text when `--banner` or `--service` is used on TCP, or the first UDP response line. |
+| `hosts[].open[].banner` | string or null | Banner text when `--banner`, `--service` or `--os-detect` is used on TCP, or the first UDP response line. |
+| `hosts[].os` | object or absent | Present only with `--os-detect`; a heuristic OS guess, never a definitive identification. |
+| `hosts[].os.family` | string | `"linux"`, `"windows"`, `"freebsd"`, `"openbsd"`, `"macos"` or `"unknown"`. |
+| `hosts[].os.confidence` | string | `"high"`, `"medium"`, `"low"` or `"unknown"`. |
+| `hosts[].os.evidence` | array of strings | Deduped, stable reasons for the guess; explains `Unknown` results too. |
 
 ## Examples
 
@@ -114,9 +121,29 @@ A UDP scan where one port answered and two stayed silent:
 }
 ```
 
+## Optional OS object
+
+With `--os-detect`, the last key of a reported host is `os` (omitted otherwise):
+
+```json
+{
+  "family": "linux",
+  "confidence": "medium",
+  "evidence": [
+    "OpenSSH service signature (common on Linux, not definitive)",
+    "Docker service (most common on Linux hosts)"
+  ]
+}
+```
+
+The heuristic and its limits are documented in [os-detection.md](os-detection.md).
+
 ## Compatibility
 
-Adding a field is backward compatible, but this project bumps
-`schema_version` when the documented shape changes so contract tests can pin
-it. Renaming or removing a field, changing a field's type, or changing the
-meaning of a field also requires a new `schema_version`.
+An **additional optional key** that leaves all existing keys, types and order
+untouched is backward compatible and does not bump `schema_version`; consumers
+must ignore unknown keys (the `hosts[].os` object is the only such addition so
+far). Renaming or removing a field, changing a type, changing the meaning of a
+field, or making an optional key mandatory requires a new `schema_version`.
+Compatibility tests assert that `os` is absent without `--os-detect` and has the
+documented shape with it.

@@ -4,6 +4,14 @@ All notable changes to rmap are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- `--os-detect`: additive, evidence-only OS family heuristics with High/Medium/
+  Low/Unknown confidence. No extra probes, raw sockets or packet-level guesses;
+  documented in `docs/os-detection.md`.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

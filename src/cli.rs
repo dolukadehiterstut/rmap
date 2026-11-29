@@ -44,6 +44,9 @@ pub struct Args {
     /// Directory with TOML service signatures (overrides embedded signatures)
     #[arg(long, value_name = "DIR")]
     pub probe_dir: Option<String>,
+    /// Best-effort OS family guess from existing service evidence (no extra probes)
+    #[arg(long)]
+    pub os_detect: bool,
     /// Run host discovery first and skip hosts that do not respond
     #[arg(long)]
     pub ping: bool,
