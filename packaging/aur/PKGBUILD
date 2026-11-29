@@ -1,0 +1,25 @@
+# Maintainer: dolukadehiterstut <dolukadehiterstut@users.noreply.github.com>
+pkgname=rmap-scanner
+pkgver=0.3.0
+pkgrel=1
+pkgdesc='Fast async TCP/UDP port scanner with service detection and JSON output'
+arch=('x86_64' 'aarch64')
+url='https://github.com/dolukadehiterstut/rmap'
+license=('MIT')
+depends=('gcc-libs')
+makedepends=('cargo' 'rust')
+source=("$url/archive/refs/tags/v${pkgver}.tar.gz")
+# Replace SKIP with the real sha256sum once the v0.3.0 tag is published.
+sha256sums=('SKIP')
+
+build() {
+  cd "rmap-${pkgver}"
+  cargo build --release --locked
+}
+
+package() {
+  cd "rmap-${pkgver}"
+  install -Dm755 "target/release/rmap" "${pkgdir}/usr/bin/rmap"
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/doc/${pkgname}/LICENSE"
+}

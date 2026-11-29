@@ -55,6 +55,26 @@ fn benchmark_doc_is_an_honest_skeleton() {
 }
 
 #[test]
+fn release_assets_pin_version_and_publish_path() {
+    let cargo = read("Cargo.toml");
+    assert!(cargo.contains("name = \"rmap-scanner\""));
+    assert!(cargo.contains("version = \"0.3.0\""));
+    assert!(cargo.contains("description = \"Fast async TCP and UDP"));
+
+    let changelog = read("CHANGELOG.md");
+    assert!(changelog.contains("## [0.3.0]"));
+
+    let release = read(".github/workflows/release.yml");
+    assert!(release.contains("tags:"));
+    assert!(release.contains("- \"v*\""));
+    assert!(release.contains("cargo publish --locked"));
+
+    let pkgbuild = read("packaging/aur/PKGBUILD");
+    assert!(pkgbuild.contains("pkgname=rmap-scanner"));
+    assert!(pkgbuild.contains("pkgver=0.3.0"));
+}
+
+#[test]
 fn readme_documents_adaptive_concurrency_flags() {
     let readme = read("README.md");
     assert!(readme.contains("--min-concurrency"));

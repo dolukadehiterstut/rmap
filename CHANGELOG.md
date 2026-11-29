@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to rmap are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+Semantic Versioning.
+
+## [0.3.0] - 2026-11-29
+
+### Added
+
+- IPv6 literals and CIDR ranges, `::ffff:` normalization to IPv4, and TCP-based
+  IPv6 host discovery with concurrency capped at 64.
+- TOML + regex service signatures with version capture groups, `ports` filters
+  and `--probe-dir` user files that override embedded signatures.
+- `docs/service-signatures.md` for the signature schema and
+  `docs/benchmark.md` for a VPS measurement template with `TBD` placeholders;
+  no remote timings are invented.
+- crates.io-ready package metadata, a tag-triggered release workflow and an AUR
+  `PKGBUILD` template.
+
+### Changed
+
+- CI and the badge follow `main`; the stale `master` branch was removed.
+- The package is published as `rmap-scanner` because the `rmap` crate name is
+  taken; the command and library remain `rmap`.
+- The package description now mentions TCP/UDP scanning, service detection and
+  IPv6.
+
+### Fixed
+
+- Service/version detection no longer depends on fixed substrings and a
+  hard-coded version marker: regex captures drive the reported version.
+- README install instructions are being aligned with the crates.io package,
+  with source installation kept as an explicit alternative.
+
+## [0.2.0] (pre-changelog baseline)
+
+### Added
+
+- Async TCP connect scan with adaptive concurrency, banner grabbing and a
+  lightweight HTTP probe.
+- UDP scanning with JSON schema v3 and `open|filtered` reporting.
+- Embedded MIT service/version table with a low-confidence port fallback.
+- Versioned JSON output with pinned key order.
+- CI checks for formatting, clippy, tests, a release build, cargo deny and
+  cargo audit.
