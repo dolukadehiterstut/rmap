@@ -1,14 +1,20 @@
-//! Minimal, MIT-licensed service signature table and pure banner matching.
+//! Extensible service detection: TOML signatures compiled to case-insensitive
+//! regular expressions. No network access happens in this module.
 //!
-//! Matching is deliberately dependency-free: the embedded table is parsed once
-//! and every detection call is a case-insensitive substring search. No network
-//! access happens in this module.
+//! Each `[[signature]]` entry provides a `match` regex and, optionally, a
+//! `version` regex plus a `ports` allow-list. A `Detector` can load user files
+//! with [`Detector::with_dir`]; those signatures are checked before the
+//! embedded ones so a local probe can override a built-in label.
 
-use std::sync::OnceLock;
+use std::{fs, path::Path, sync::OnceLock};
 
-const SIGNATURE_DATA: &str = include_str!("../data/service-signatures.txt");
+use regex::{Regex, RegexBuilder};
+use serde::Deserialize;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+const SIGNATURE_DATA: &str = include_str!("../data/service-signatures.toml");
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Confidence {
     High,
     Medium,
@@ -25,53 +31,167 @@ impl Confidence {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// One TOML `[[signature]]` entry. `match` is a regex; `version`, when present,
+/// is a regex whose `version` named group (or first group, or whole match) is
+/// reported. An empty `ports` list matches every port.
+#[derive(Clone, Debug, Deserialize)]
 pub struct Signature {
-    pub name: &'static str,
+    pub name: String,
     pub confidence: Confidence,
-    pub needle: &'static str,
-    pub version_marker: &'static str,
-    pub port: Option<u16>,
+    #[serde(rename = "match")]
+    pub pattern: String,
+    pub version: Option<String>,
+    #[serde(default)]
+    pub ports: Vec<u16>,
 }
 
-/// Parse `name|confidence|needle|version_marker|port` lines.
-fn parse(data: &'static str) -> Result<Vec<Signature>, String> {
-    let mut out = Vec::new();
-    for (line_no, raw) in data.lines().enumerate() {
-        let line = raw.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
+#[derive(Clone, Debug)]
+struct CompiledSignature {
+    name: String,
+    confidence: Confidence,
+    matcher: Regex,
+    version: Option<Regex>,
+    ports: Vec<u16>,
+}
+
+/// A compiled, ordered set of service signatures.
+#[derive(Clone, Debug, Default)]
+pub struct Detector {
+    signatures: Vec<CompiledSignature>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SignatureFile {
+    #[serde(default)]
+    signature: Vec<Signature>,
+}
+
+fn compile(pattern: &str, field: &str, name: &str) -> Result<Regex, String> {
+    if pattern.is_empty() {
+        return Err(format!(
+            "signature {name:?}: {field} regex must not be empty"
+        ));
+    }
+    RegexBuilder::new(pattern)
+        .case_insensitive(true)
+        .build()
+        .map_err(|e| format!("signature {name:?}: invalid {field} regex: {e}"))
+}
+
+fn compile_all(signatures: Vec<Signature>) -> Result<Detector, String> {
+    let mut compiled = Vec::with_capacity(signatures.len());
+    for sig in signatures {
+        if sig.name.trim().is_empty() {
+            return Err("signature name must not be empty".to_string());
         }
-        let fields: Vec<&str> = line.split('|').collect();
-        let bad = || format!("invalid signature on line {}: {line}", line_no + 1);
-        if fields.len() != 5 {
-            return Err(bad());
-        }
-        let confidence = match fields[1] {
-            "high" => Confidence::High,
-            "medium" => Confidence::Medium,
-            "low" => Confidence::Low,
-            _ => return Err(bad()),
-        };
-        let port = if fields[4] == "-" {
-            None
-        } else {
-            Some(fields[4].parse::<u16>().map_err(|_| bad())?)
-        };
-        out.push(Signature {
-            name: fields[0],
-            confidence,
-            needle: fields[2],
-            version_marker: fields[3],
-            port,
+        compiled.push(CompiledSignature {
+            name: sig.name.clone(),
+            confidence: sig.confidence,
+            matcher: compile(&sig.pattern, "match", &sig.name)?,
+            version: sig
+                .version
+                .as_deref()
+                .map(|p| compile(p, "version", &sig.name))
+                .transpose()?,
+            ports: sig.ports,
         });
     }
-    Ok(out)
+    Ok(Detector {
+        signatures: compiled,
+    })
 }
 
+/// Parse a TOML document containing one or more `[[signature]]` entries.
+fn parse(data: &str) -> Result<Vec<Signature>, String> {
+    let file: SignatureFile =
+        toml::from_str(data).map_err(|e| format!("invalid signature TOML: {e}"))?;
+    if file.signature.is_empty() {
+        return Err("no [[signature]] entries".to_string());
+    }
+    Ok(file.signature)
+}
+
+/// Parsed embedded signatures, exposed for library users who want the raw data.
 pub fn signatures() -> &'static [Signature] {
     static SIGNATURES: OnceLock<Vec<Signature>> = OnceLock::new();
     SIGNATURES.get_or_init(|| parse(SIGNATURE_DATA).expect("embedded signatures must be valid"))
+}
+
+fn version_from(re: &Regex, banner: &str) -> Option<String> {
+    let captures = re.captures(banner)?;
+    let value = captures
+        .name("version")
+        .or_else(|| captures.get(1))
+        .or_else(|| captures.get(0))?
+        .as_str()
+        .trim();
+    (!value.is_empty()).then(|| value.to_string())
+}
+
+impl Detector {
+    /// The compiled embedded table (MIT licensed, shipped with rmap).
+    pub fn embedded() -> &'static Self {
+        static DETECTOR: OnceLock<Detector> = OnceLock::new();
+        DETECTOR.get_or_init(|| {
+            compile_all(signatures().to_vec()).expect("embedded signatures must compile")
+        })
+    }
+
+    /// Build a detector from a single TOML document.
+    pub fn from_toml(data: &str) -> Result<Self, String> {
+        compile_all(parse(data)?)
+    }
+
+    /// Load all `.toml` files in `dir`, sorted by path. User signatures come
+    /// first, so they take precedence over embedded signatures on a tie.
+    pub fn with_dir(dir: impl AsRef<Path>) -> Result<Self, String> {
+        let dir = dir.as_ref();
+        let mut files = Vec::new();
+        for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+            let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
+            if path.is_file() && path.extension().and_then(|e| e.to_str()) == Some("toml") {
+                files.push(path);
+            }
+        }
+        files.sort();
+        if files.is_empty() {
+            return Err(format!("no .toml signature files in {}", dir.display()));
+        }
+
+        let mut all = Vec::new();
+        for path in files {
+            let data = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            all.extend(parse(&data).map_err(|e| format!("{}: {e}", path.display()))?);
+        }
+        all.extend(signatures().iter().cloned());
+        compile_all(all)
+    }
+
+    /// Identify a service from a banner, falling back to the port-number label
+    /// with low confidence. Pure: no network or clock access.
+    pub fn detect(&self, banner: Option<&str>, port: u16) -> Option<ServiceInfo> {
+        if let Some(text) = banner {
+            for sig in &self.signatures {
+                if !sig.ports.is_empty() && !sig.ports.contains(&port) {
+                    continue;
+                }
+                if sig.matcher.is_match(text) {
+                    return Some(ServiceInfo {
+                        name: sig.name.clone(),
+                        version: sig.version.as_ref().and_then(|re| version_from(re, text)),
+                        confidence: sig.confidence,
+                    });
+                }
+            }
+        }
+
+        let name = crate::ports::service_name(port);
+        (name != "unknown").then(|| ServiceInfo {
+            name: name.to_string(),
+            version: None,
+            confidence: Confidence::Low,
+        })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,46 +201,10 @@ pub struct ServiceInfo {
     pub confidence: Confidence,
 }
 
-/// Read a version after `marker`, skipping separators such as `/` or `_` and
-/// stopping at the first character that cannot be part of a version token.
-fn version_after(banner: &str, marker: &str) -> Option<String> {
-    let lower = banner.to_ascii_lowercase();
-    let marker = marker.to_ascii_lowercase();
-    let pos = lower.find(&marker)?;
-    let rest = &banner[pos + marker.len()..];
-    let rest = rest.trim_start_matches([' ', '/', '_', '-', ':', '=']);
-    let version: String = rest
-        .chars()
-        .take_while(|c| c.is_ascii_alphanumeric() || ['.', '+', '_', '-'].contains(c))
-        .collect();
-    (!version.is_empty()).then_some(version)
-}
-
-/// Identify a service from a banner, falling back to the port-number label with
-/// low confidence. Pure: no network or clock access.
+/// Compatibility wrapper using the embedded detector. Callers with custom
+/// signatures should use [`Detector::detect`] instead.
 pub fn detect(banner: Option<&str>, port: u16) -> Option<ServiceInfo> {
-    if let Some(text) = banner {
-        let lower = text.to_ascii_lowercase();
-        for sig in signatures() {
-            if sig.port.is_some_and(|p| p != port) {
-                continue;
-            }
-            if lower.contains(sig.needle) {
-                return Some(ServiceInfo {
-                    name: sig.name.to_string(),
-                    version: version_after(text, sig.version_marker),
-                    confidence: sig.confidence,
-                });
-            }
-        }
-    }
-
-    let name = crate::ports::service_name(port);
-    (name != "unknown").then(|| ServiceInfo {
-        name: name.to_string(),
-        version: None,
-        confidence: Confidence::Low,
-    })
+    Detector::embedded().detect(banner, port)
 }
 
 #[cfg(test)]
@@ -130,33 +214,75 @@ mod tests {
     #[test]
     fn embedded_signatures_are_valid() {
         let list = signatures();
-        assert!(list.len() >= 10);
+        assert!(list.len() >= 17);
         assert!(list
             .iter()
-            .all(|s| !s.name.is_empty() && !s.needle.is_empty()));
-        assert!(list.iter().any(|s| s.port == Some(11211)));
+            .all(|s| !s.name.is_empty() && !s.pattern.is_empty()));
+        assert!(list.iter().any(|s| s.ports == vec![11211]));
+        assert!(Detector::embedded().signatures.len() >= list.len());
     }
 
     #[test]
-    fn parse_rejects_malformed_lines() {
-        assert!(parse("http|high|http/1.|http/|").is_err());
-        assert!(parse("http|unknown|http/1.|http/|-").is_err());
-        assert!(parse("http|high|http/1.|http/|abc").is_err());
+    fn parse_rejects_malformed_documents() {
+        let missing_match = "[[signature]]\nname = \"http\"\nconfidence = \"high\"\n";
+        assert!(parse(missing_match).is_err());
+        assert!(
+            parse("[[signature]]\nname = \"http\"\nconfidence = \"bogus\"\nmatch = 'http'\n")
+                .is_err()
+        );
+        assert!(parse("# only a comment\n").is_err());
     }
 
     #[test]
-    fn comments_and_blank_lines_are_ignored() {
-        let parsed = parse("# comment\n\nssh|high|ssh-|ssh-|-").unwrap();
-        assert_eq!(parsed.len(), 1);
-        assert_eq!(parsed[0].name, "ssh");
+    fn malformed_signatures_are_rejected_at_compile_time() {
+        assert!(Detector::from_toml(
+            "[[signature]]\nname = \"\"\nconfidence = \"high\"\nmatch = 'http'\n"
+        )
+        .is_err());
+        assert!(Detector::from_toml(
+            "[[signature]]\nname = \"http\"\nconfidence = \"high\"\nmatch = '['\n"
+        )
+        .is_err());
+        assert!(Detector::from_toml(
+            "[[signature]]\nname = \"http\"\nconfidence = \"high\"\nmatch = 'http'\nversion = '('\n"
+        )
+        .is_err());
     }
 
     #[test]
-    fn detects_openssh_version_from_banner() {
+    fn version_regex_accepts_named_and_positional_groups() {
+        let detector = Detector::from_toml(
+            r#"
+            [[signature]]
+            name = "named"
+            confidence = "high"
+            match = '^HELLO '
+            version = '^HELLO (?P<version>[0-9.]+)'
+
+            [[signature]]
+            name = "positional"
+            confidence = "low"
+            match = '^HI '
+            version = '^HI ([0-9.]+)'
+            "#,
+        )
+        .unwrap();
+        let named = detector.detect(Some("HELLO 4.2"), 1234).unwrap();
+        assert_eq!(named.version.as_deref(), Some("4.2"));
+        let positional = detector.detect(Some("HI 7.8"), 1234).unwrap();
+        assert_eq!(positional.version.as_deref(), Some("7.8"));
+    }
+
+    #[test]
+    fn regex_matching_is_case_insensitive() {
         let found = detect(Some("SSH-2.0-OpenSSH_9.6"), 2222).unwrap();
         assert_eq!(found.name, "ssh");
         assert_eq!(found.version.as_deref(), Some("9.6"));
         assert_eq!(found.confidence, Confidence::High);
+
+        let upper = detect(Some("SERVER: NGINX/1.25"), 8080).unwrap();
+        assert_eq!(upper.name, "nginx");
+        assert_eq!(upper.version.as_deref(), Some("1.25"));
     }
 
     #[test]

@@ -17,6 +17,10 @@ ipnet = "2"
 rand = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Pinned: regex gives real case-insensitive banner matching; toml parses the
+# user-extensible signature files. Both are MIT/Apache-2.0 and Rust 1.65+.
+regex = "=1.13.2"
+toml = "=0.8.23"
 
 [target.'cfg(unix)'.dependencies]
 rlimit = "0.10"

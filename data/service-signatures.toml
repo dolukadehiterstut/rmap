@@ -1,0 +1,124 @@
+# rmap service signatures (MIT License). Written for rmap; no external data.
+#
+# Schema: every [[signature]] needs `name`, `confidence` (high|medium|low) and
+# `match`, a case-insensitive regex tested against the banner. Optional
+# `version` is another regex: its `version` named group, else capture group 1,
+# else the whole match is reported as the version. Optional `ports` restricts
+# the signature to those ports; an empty list means any port.
+# More specific signatures must come before generic ones.
+
+[[signature]]
+name = "ssh"
+confidence = "high"
+match = 'openssh[_-]'
+version = 'openssh[_-](?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "ssh"
+confidence = "high"
+match = '^SSH-2\.0-'
+version = 'openssh[_-](?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "nginx"
+confidence = "high"
+match = 'nginx'
+version = 'nginx/(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "apache"
+confidence = "high"
+match = 'apache'
+version = 'apache/(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "iis"
+confidence = "high"
+match = 'microsoft-iis/'
+version = 'microsoft-iis/(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "vsftpd"
+confidence = "high"
+match = 'vsftpd'
+version = 'vsftpd\s*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "proftpd"
+confidence = "high"
+match = 'proftpd'
+version = 'proftpd[ _]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "postfix"
+confidence = "high"
+match = 'postfix'
+version = 'postfix[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "sendmail"
+confidence = "high"
+match = 'sendmail'
+version = 'sendmail[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "mariadb"
+confidence = "high"
+match = 'mariadb'
+version = 'mariadb[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "mysql"
+confidence = "high"
+match = 'mysql'
+version = 'mysql[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "postgresql"
+confidence = "high"
+match = 'postgresql'
+version = 'postgresql[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "redis"
+confidence = "high"
+match = 'redis_version'
+version = 'redis_version:(?P<version>[0-9][0-9A-Za-z.+-]*)'
+ports = [6379]
+
+[[signature]]
+name = "memcached"
+confidence = "high"
+match = 'version\s+[0-9]'
+version = 'version\s+(?P<version>[0-9][0-9A-Za-z.+-]*)'
+ports = [11211]
+
+[[signature]]
+name = "mongodb"
+confidence = "high"
+match = 'mongodb'
+version = 'mongodb[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "elasticsearch"
+confidence = "high"
+match = 'elasticsearch'
+version = 'elasticsearch[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "docker"
+confidence = "high"
+match = 'docker'
+version = 'docker[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "vnc"
+confidence = "high"
+match = 'vnc'
+version = 'vnc[/ ]*(?P<version>[0-9][0-9A-Za-z.+-]*)'
+
+[[signature]]
+name = "http"
+confidence = "medium"
+match = 'http/[0-9]'
+version = 'http/(?P<version>[0-9]+\.[0-9]+)'
