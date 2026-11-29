@@ -70,7 +70,8 @@ fn readme_has_requirements_and_limitations() {
     assert!(readme.contains("Rust **1.85.0+**"));
     assert!(readme.contains("No root/admin privileges"));
     assert!(
-        readme.contains("Windows is not currently tested or supported"),
+        readme.contains("Windows is not currently tested")
+            && readme.contains("CI does not cover it"),
         "Windows support must not be claimed without CI coverage"
     );
     assert!(readme.contains("## Limitations"));
