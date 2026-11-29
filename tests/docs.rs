@@ -93,8 +93,14 @@ fn readme_has_requirements_and_limitations() {
 fn benchmark_doc_reports_real_measurements() {
     let readme = read("README.md");
     assert!(readme.contains("docs/benchmark.md"));
-    assert!(readme.contains("local loopback baseline"));
-    assert!(readme.contains("not a VPS benchmark"));
+    assert!(readme.contains("### Local baseline"));
+    assert!(
+        readme.find("### Local baseline").unwrap() < readme.find("### Remote host").unwrap(),
+        "local baseline must come before the remote table"
+    );
+    assert!(readme.contains("2026-11-29"));
+    assert!(readme.contains("outside our control"));
+    assert!(readme.contains("VPS measurement"));
     assert!(readme.contains("1.76 s"));
     assert!(!readme.contains("TBD"), "README still has benchmark TBDs");
 
@@ -102,8 +108,10 @@ fn benchmark_doc_reports_real_measurements() {
     assert!(bench.contains("not a VPS benchmark"));
     assert!(bench.contains("demo.owasp-juice.shop"));
     assert!(bench.contains("100%"));
+    assert!(bench.contains("weak signal"));
     assert!(bench.contains("1.76") && bench.contains("5.42"));
-    assert!(bench.contains("Local loopback baseline"));
+    assert!(bench.contains("--rescan-rounds 3") && bench.contains("no --no-rescan"));
+    assert!(bench.contains("### Local baseline") && bench.contains("### Remote host"));
     assert!(bench.contains("0.059 s"));
     assert!(!bench.contains("TBD"), "benchmark doc still has TBDs");
 }

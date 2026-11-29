@@ -200,27 +200,37 @@ and recovers after clean windows, bounded by `--min-concurrency` and `--max-rate
 
 ## Benchmarks
 
-A **remote measurement against the public OWASP Juice Shop demo host** is in
-[docs/benchmark.md](docs/benchmark.md). It is **not a VPS benchmark**. Top 1000
-TCP ports, median of three runs:
+Full commands, flags and run-by-run timings are in
+[docs/benchmark.md](docs/benchmark.md).
 
-| Tool | Target | Median time | Open ports |
-|------|--------|-------------|------------|
-| rmap 0.3.0 | demo.owasp-juice.shop | 1.76 s | 21, 80, 443, 8080 |
-| nmap `-sT` 7.993 | demo.owasp-juice.shop | 5.42 s | same 4 ports |
+### Local baseline
 
-Both agreed on all 4 open ports (100% completeness) and on 2 filtered ports.
-The numbers below are a **local loopback baseline only** and do not measure
-remote networks.
+Median of three runs on loopback with a temporary listener on `8080/tcp`:
 
 | Tool | Target | Ports | Median time | Result |
 |------|--------|-------|-------------|--------|
 | rmap (default) | 127.0.0.1 | top 1000 TCP | 0.059 s | 1 open, 999 closed, 0 filtered |
 | nmap `-sT --top-ports 1000` | 127.0.0.1 | top 1000 TCP | 0.092 s | 1 open, 999 closed, 0 filtered |
 
-Both identified `8080/tcp` as open; rmap was 1.55x faster in this local test.
-Loopback has no meaningful latency, loss or firewall delay, so this result does not
-measure performance or accuracy on remote networks.
+Both identified `8080/tcp` as open; rmap was 1.55x faster here. Loopback has no
+meaningful latency, loss or firewall delay, so this is not a remote benchmark.
+
+### Remote host
+
+Dated **2026-11-29** snapshot against the public OWASP Juice Shop demo host:
+`rmap demo.owasp-juice.shop --top 1000 -c 500 --json` (rescan left at its
+default) and `nmap -sT --top-ports 1000 demo.owasp-juice.shop`, three runs each.
+
+| Tool | Target | Median time | Open ports |
+|------|--------|-------------|------------|
+| rmap 0.3.0 | demo.owasp-juice.shop | 1.76 s | 21, 80, 443, 8080 |
+| nmap `-sT` 7.993 | demo.owasp-juice.shop | 5.42 s | same 4 ports |
+
+Both agreed on all 4 open ports (100% completeness), but that is a weak signal
+with so few ports; both also saw 2 filtered ports, so much of the difference is
+likely timeout/rescan behaviour rather than detection accuracy. This host is
+outside our control and may change or disappear; a VPS measurement is still
+needed for a permanent reference.
 
 ## Roadmap
 
