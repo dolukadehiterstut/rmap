@@ -94,6 +94,10 @@ fn benchmark_doc_is_an_honest_skeleton() {
 fn release_assets_pin_version_and_publish_path() {
     let cargo = read("Cargo.toml");
     assert!(cargo.contains("name = \"rmap-scanner\""));
+    assert!(
+        cargo.contains("[[bin]]"),
+        "explicit rmap binary target is required"
+    );
     assert!(cargo.contains("version = \"0.3.0\""));
     assert!(cargo.contains("description = \"Fast async TCP and UDP"));
 

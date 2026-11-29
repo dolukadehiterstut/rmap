@@ -17,6 +17,8 @@ Semantic Versioning.
   no remote timings are invented.
 - crates.io-ready package metadata, a tag-triggered release workflow and an AUR
   `PKGBUILD` template.
+- A local asciinema demo (`docs/demo.cast`) with `scripts/record-demo.sh`, plus
+  README Requirements and Limitations sections and a JSON schema link.
 
 ### Changed
 
@@ -24,7 +26,9 @@ Semantic Versioning.
 - The package is published as `rmap-scanner` because the `rmap` crate name is
   taken; the command and library remain `rmap`.
 - The package description now mentions TCP/UDP scanning, service detection and
-  IPv6.
+  IPv6; MSRV is declared as Rust 1.85.0.
+- `--banner` help is labelled as the legacy alias for `--service`, and IPv6
+  scans print a visible notice when the 64-probe concurrency cap applies.
 
 ### Fixed
 
