@@ -1,3 +1,4 @@
+mod cli;
 mod output;
 mod ports;
 mod probe;
@@ -6,6 +7,7 @@ mod target;
 mod util;
 
 use clap::Parser;
+use cli::Args;
 use futures::{stream, StreamExt};
 use output::{build_hosts, render_json, render_terminal, Report};
 use scan::{rescan_filtered, run_pass, ScanConfig, State};
@@ -15,53 +17,6 @@ use std::{
     time::{Duration, Instant},
 };
 use target::{host_alive, measure_rtt, resolve};
-
-#[derive(Parser)]
-#[command(name = "rmap", version, about = "Fast async TCP port scanner")]
-struct Args {
-    /// Targets: IP, hostname or CIDR (e.g. 192.168.1.0/24)
-    #[arg(required = true)]
-    targets: Vec<String>,
-    /// Ports: "80", "20-100" or "22,80,443,8000-8100" (default: the 1000 most common ports, like nmap)
-    #[arg(short, long)]
-    ports: Option<String>,
-    /// Scan the N most common ports (default 1000; uses nmap's frequency data when installed)
-    #[arg(long)]
-    top: Option<usize>,
-    /// Scan all 65535 ports
-    #[arg(short = 'a', long)]
-    all: bool,
-    /// Number of simultaneous connections
-    #[arg(short, long, default_value_t = 500)]
-    concurrency: usize,
-    /// Connect timeout in ms (default: auto, measured from the target RTT)
-    #[arg(short, long)]
-    timeout_ms: Option<u64>,
-    /// Retries for filtered (timed-out) ports
-    #[arg(short, long, default_value_t = 0)]
-    retries: u32,
-    /// Banner grabbing / simple HTTP probe
-    #[arg(short = 'b', long)]
-    banner: bool,
-    /// Run host discovery first and skip hosts that do not respond
-    #[arg(long)]
-    ping: bool,
-    /// Output results as JSON
-    #[arg(long)]
-    json: bool,
-    /// Disable randomized scan order
-    #[arg(long)]
-    no_shuffle: bool,
-    /// Disable the automatic slower rescan of filtered ports
-    #[arg(long)]
-    no_rescan: bool,
-    /// Max number of adaptive rescan rounds for filtered ports (each round is slower)
-    #[arg(long, default_value_t = 3)]
-    rescan_rounds: u32,
-    /// Limit probes per second
-    #[arg(long)]
-    max_rate: Option<u64>,
-}
 
 #[tokio::main]
 async fn main() {
