@@ -163,6 +163,8 @@ fn help_lists_every_existing_flag() {
         "--top",
         "-a, --all",
         "-c, --concurrency",
+        "--min-concurrency",
+        "--no-adapt",
         "-t, --timeout-ms",
         "-r, --retries",
         "-b, --banner",

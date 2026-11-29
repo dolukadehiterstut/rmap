@@ -20,6 +20,12 @@ pub struct Args {
     /// Number of simultaneous connections
     #[arg(short, long, default_value_t = 500)]
     pub concurrency: usize,
+    /// Lower bound for adaptive concurrency [default: 1]
+    #[arg(long, default_value_t = 1)]
+    pub min_concurrency: usize,
+    /// Keep concurrency fixed instead of adapting it
+    #[arg(long)]
+    pub no_adapt: bool,
     /// Connect timeout in ms (default: auto, measured from the target RTT)
     #[arg(short, long)]
     pub timeout_ms: Option<u64>,
