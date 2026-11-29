@@ -44,6 +44,6 @@ port="$(cat "$port_file")"
 sleep 1
 echo "\$ $rmap_bin 127.0.0.1 -p $port -t 500 -c 1 --no-rescan --no-shuffle -b"
 "$rmap_bin" 127.0.0.1 -p "$port" -t 500 -c 1 --no-rescan --no-shuffle -b
-sleep 3
+sleep 9
 printf '\nDemo complete (local listener, no remote host contacted).\n'
-sleep 3
+sleep 1

@@ -1,7 +1,6 @@
-{"version": 2, "width": 80, "height": 24, "timestamp": 1795987817, "env": {"SHELL": "/usr/bin/bash", "TERM": "xterm-256color"}, "title": "rmap: banner and service detection"}
-[1.065997, "o", "$ rmap 127.0.0.1 -p 38123 -t 500 -c 1 --no-rescan --no-shuffle -b\r\n"]
-[1.12487, "o", "rmap: 1 hosts x 1 ports = 1 probes, concurrency 1\r\n"]
-[1.125336, "o", "\r                           "]
-[1.125404, "o", "   \r"]
-[1.125461, "o", "\r\nHost: 127.0.0.1  (0 closed, 0 filtered)\r\n  PORT      STATE     SERVICE         BANNER\r\n  38123/tcp open      ssh 9.6         SSH-2.0-OpenSSH_9.6\r\n\r\n1 hosts, 1 open ports\r\nTotal time: 0.0s (first pass 1000 probes/s)\r\nPhases: scan 0.0s\r\nconcurrency: 1 → 1, 0 adaptations\r\n"]
-[4.12829, "o", "\r\nDemo complete (local listener, no remote host contacted).\r\n"]
+{"version": 2, "width": 80, "height": 24, "timestamp": 1795988015, "env": {"SHELL": "/usr/bin/bash", "TERM": "xterm-256color"}, "title": "rmap: banner and service detection"}
+[1.065126, "o", "$ rmap 127.0.0.1 -p 41197 -t 500 -c 1 --no-rescan --no-shuffle -b\r\n"]
+[1.12034, "o", "rmap: 1 hosts x 1 ports = 1 probes, concurrency 1\r\n"]
+[1.120873, "o", "\r                            "]
+[1.120936, "o", "  \r\r\nHost: 127.0.0.1  (0 closed, 0 filtered)\r\n  PORT      STATE     SERVICE         BANNER\r\n  41197/tcp open      ssh 9.6         SSH-2.0-OpenSSH_9.6\r\n\r\n1 hosts, 1 open ports\r\nTotal time: 0.0s (first pass 1000 probes/s)\r\nPhases: scan 0.0s\r\nconcurrency: 1 → 1, 0 adaptations\r\n"]
+[10.123713, "o", "\r\nDemo complete (local listener, no remote host contacted).\r\n"]
