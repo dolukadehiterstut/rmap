@@ -8,6 +8,7 @@ use crate::{
     adaptive::AdaptiveSummary,
     ports::service_name,
     scan::{ProbeResult, State},
+    service::detect,
     util::fmt_dur,
 };
 
@@ -15,7 +16,9 @@ use crate::{
 pub struct PortOut {
     pub port: u16,
     pub state: &'static str,
-    pub service: &'static str,
+    pub service: String,
+    pub version: Option<String>,
+    pub confidence: Option<&'static str>,
     pub banner: Option<String>,
 }
 
@@ -56,12 +59,19 @@ pub fn build_hosts(ips: &[IpAddr], results: Vec<ProbeResult>, keep_empty: bool) 
     for (ip, port, state, banner) in results {
         let acc = hosts.entry(ip).or_default();
         match state {
-            State::Open => acc.open.push(PortOut {
-                port,
-                state: "open",
-                service: service_name(port),
-                banner,
-            }),
+            State::Open => {
+                let detected = detect(banner.as_deref(), port);
+                acc.open.push(PortOut {
+                    port,
+                    state: "open",
+                    service: detected
+                        .as_ref()
+                        .map_or_else(|| service_name(port).to_string(), |d| d.name.clone()),
+                    version: detected.as_ref().and_then(|d| d.version.clone()),
+                    confidence: detected.map(|d| d.confidence.as_str()),
+                    banner,
+                });
+            }
             State::Closed => acc.closed += 1,
             State::Filtered => {
                 acc.filtered += 1;
@@ -113,23 +123,22 @@ pub fn render_terminal(
             h.ip, h.closed, h.filtered
         )
         .unwrap();
-        let mut rows: Vec<(u16, &str, &str, &str)> = h
+        let mut rows: Vec<(u16, &str, String, &str)> = h
             .open
             .iter()
             .map(|p| {
-                (
-                    p.port,
-                    p.state,
-                    p.service,
-                    p.banner.as_deref().unwrap_or(""),
-                )
+                let service = p
+                    .version
+                    .as_ref()
+                    .map_or_else(|| p.service.clone(), |v| format!("{} {}", p.service, v));
+                (p.port, p.state, service, p.banner.as_deref().unwrap_or(""))
             })
             .collect();
         if h.filtered <= 25 {
             rows.extend(
                 h.filtered_ports
                     .iter()
-                    .map(|&p| (p, "filtered", service_name(p), "")),
+                    .map(|&p| (p, "filtered", service_name(p).to_string(), "")),
             );
         }
         rows.sort_by_key(|r| r.0);
@@ -221,6 +230,64 @@ mod tests {
     }
 
     #[test]
+    fn build_hosts_uses_detected_service_and_version() {
+        let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
+        let hosts = build_hosts(
+            &ips,
+            vec![(
+                "127.0.0.1".parse().unwrap(),
+                2222,
+                State::Open,
+                Some("SSH-2.0-OpenSSH_9.6".into()),
+            )],
+            false,
+        );
+
+        let port = &hosts[0].open[0];
+        assert_eq!(port.service, "ssh");
+        assert_eq!(port.version.as_deref(), Some("9.6"));
+        assert_eq!(port.confidence, Some("high"));
+    }
+
+    #[test]
+    fn build_hosts_falls_back_to_port_label() {
+        let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
+        let hosts = build_hosts(&ips, vec![result("127.0.0.1", 3306, State::Open)], false);
+
+        let port = &hosts[0].open[0];
+        assert_eq!(port.service, "mysql");
+        assert_eq!(port.version, None);
+        assert_eq!(port.confidence, Some("low"));
+    }
+
+    #[test]
+    fn terminal_shows_detected_version_in_service_column() {
+        let host = HostOut {
+            ip: "127.0.0.1".into(),
+            open: vec![PortOut {
+                port: 22,
+                state: "open",
+                service: "ssh".into(),
+                version: Some("9.6".into()),
+                confidence: Some("high"),
+                banner: None,
+            }],
+            closed: 0,
+            filtered: 0,
+            filtered_ports: Vec::new(),
+        };
+        let text = render_terminal(
+            &[host],
+            1,
+            1,
+            Duration::from_millis(100),
+            &[],
+            AdaptiveSummary::fixed(1),
+        );
+        assert!(text.contains("ssh 9.6"), "{text}");
+    }
+
+    #[test]
     fn empty_hosts_are_kept_only_when_requested() {
         let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
         assert!(build_hosts(&ips, Vec::new(), false).is_empty());
@@ -257,7 +324,9 @@ mod tests {
             open: vec![PortOut {
                 port: 22,
                 state: "open",
-                service: "ssh",
+                service: "ssh".into(),
+                version: None,
+                confidence: Some("high"),
                 banner: Some("SSH-2.0-test".into()),
             }],
             closed: 0,
