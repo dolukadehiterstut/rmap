@@ -27,7 +27,7 @@ use std::{
 use futures::{stream, StreamExt};
 
 use crate::{
-    output::{build_hosts, render_json, render_terminal},
+    output::{build_hosts, render_json, render_terminal, JSON_SCHEMA_VERSION},
     scan::{rescan_filtered, run_pass},
     target::{host_alive, measure_rtt},
 };
@@ -155,6 +155,7 @@ pub async fn run(args: Args) -> Result<(), String> {
 
     if args.json {
         let report = Report {
+            schema_version: JSON_SCHEMA_VERSION,
             hosts_scanned: ips.len(),
             ports_per_host: ports.len(),
             duration_ms: elapsed.as_millis(),

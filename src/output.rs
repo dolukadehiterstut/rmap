@@ -27,8 +27,12 @@ pub struct HostOut {
     pub filtered_ports: Vec<u16>,
 }
 
+/// Version of the JSON document contract documented in `docs/json-schema.md`.
+pub const JSON_SCHEMA_VERSION: &str = "1";
+
 #[derive(Serialize)]
 pub struct Report {
+    pub schema_version: &'static str,
     pub hosts_scanned: usize,
     pub ports_per_host: usize,
     pub duration_ms: u128,
@@ -213,16 +217,23 @@ mod tests {
     #[test]
     fn json_has_stable_field_order() {
         let report = Report {
+            schema_version: JSON_SCHEMA_VERSION,
             hosts_scanned: 1,
             ports_per_host: 2,
             duration_ms: 3,
             hosts: Vec::new(),
         };
         let json = render_json(&report);
-        let positions: Vec<usize> = ["hosts_scanned", "ports_per_host", "duration_ms", "hosts"]
-            .iter()
-            .map(|key| json.find(&format!("\"{key}\"")).unwrap())
-            .collect();
+        let positions: Vec<usize> = [
+            "schema_version",
+            "hosts_scanned",
+            "ports_per_host",
+            "duration_ms",
+            "hosts",
+        ]
+        .iter()
+        .map(|key| json.find(&format!("\"{key}\"")).unwrap())
+        .collect();
         assert!(positions.windows(2).all(|w| w[0] < w[1]));
     }
 
