@@ -61,6 +61,10 @@ fn local_docs_and_demo_links_exist() {
         assert!(readme.contains(path), "README is missing a link to {path}");
     }
     assert!(!readme.contains("TODO:"), "README still has a TODO");
+    assert!(
+        readme.contains("pip install asciinema"),
+        "README must state the asciinema playback dependency"
+    );
 }
 
 #[test]

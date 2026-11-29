@@ -140,7 +140,8 @@ Host: 192.168.1.10  (0 closed, 0 filtered, 1 open|filtered)
 ```
 
 [Terminal demo (`docs/demo.cast`)](docs/demo.cast) — recorded against a local
-listener; play it with `asciinema play docs/demo.cast` or regenerate it with
+listener; playback needs `asciinema` (`pip install asciinema`). Play it with
+`asciinema play docs/demo.cast` or regenerate it with
 [`scripts/record-demo.sh`](scripts/record-demo.sh). No remote host is contacted.
 
 ## How it works
