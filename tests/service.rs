@@ -7,10 +7,12 @@ use std::{
     process::Command,
 };
 
-use rmap::service::{detect, Confidence};
+use rmap::service::{detect, Confidence, Detector};
 use serde_json::Value;
 
 const BANNERS: &str = include_str!("fixtures/banners.txt");
+const PROBE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/probes");
+const BAD_PROBE_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/bad-probes");
 
 #[test]
 fn fixture_banners_detect_expected_services() {
@@ -38,6 +40,17 @@ fn fixture_banners_detect_expected_services() {
         cases += 1;
     }
     assert_eq!(cases, 7);
+}
+
+#[test]
+fn user_signatures_take_precedence_over_embedded_ones() {
+    let detector = Detector::with_dir(PROBE_DIR).expect("probe directory must load");
+    let found = detector
+        .detect(Some("SSH-2.0-OpenSSH_9.6"), 2222)
+        .expect("custom signature must match");
+    assert_eq!(found.name, "custom-ssh");
+    assert_eq!(found.version.as_deref(), Some("OpenSSH_9.6"));
+    assert_eq!(found.confidence, Confidence::High);
 }
 
 fn rmap(args: &[&str]) -> std::process::Output {
@@ -117,4 +130,58 @@ fn banner_flag_shows_detected_version_in_terminal() {
     );
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("ssh 9.6"), "{text}");
+}
+
+#[test]
+fn probe_dir_signatures_are_used_by_the_binary() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind test listener");
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket.write_all(b"ACME ready 4.2\r\n").unwrap();
+    });
+
+    let output = rmap(&[
+        "127.0.0.1",
+        "-p",
+        &port.to_string(),
+        "-t",
+        "500",
+        "-c",
+        "1",
+        "--no-rescan",
+        "--no-shuffle",
+        "-b",
+        "--probe-dir",
+        PROBE_DIR,
+        "--json",
+    ]);
+    server.join().unwrap();
+
+    assert!(
+        output.status.success(),
+        "rmap failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let json: Value = serde_json::from_slice(&output.stdout).expect("valid JSON");
+    let open = &json["hosts"][0]["open"][0];
+    assert_eq!(open["service"], "acme-greeter");
+    assert_eq!(open["version"], "4.2");
+    assert_eq!(open["confidence"], "medium");
+}
+
+#[test]
+fn invalid_probe_dir_is_reported_before_scanning() {
+    let output = rmap(&[
+        "127.0.0.1",
+        "-p",
+        "1",
+        "--probe-dir",
+        BAD_PROBE_DIR,
+        "--json",
+    ]);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("invalid --probe-dir"), "{stderr}");
+    assert!(stderr.contains("invalid match regex"), "{stderr}");
 }

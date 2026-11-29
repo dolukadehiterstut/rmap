@@ -1,0 +1,14 @@
+# User signatures for --probe-dir tests. These are checked before embedded
+# signatures, so custom-ssh deliberately overlaps the built-in ssh label.
+
+[[signature]]
+name = "custom-ssh"
+confidence = "high"
+match = '^SSH-2\.0-'
+version = '^SSH-2\.0-(?P<version>[A-Za-z0-9._-]+)'
+
+[[signature]]
+name = "acme-greeter"
+confidence = "medium"
+match = '^ACME ready'
+version = '^ACME ready (?P<version>[0-9]+\.[0-9]+)'

@@ -34,6 +34,7 @@ use crate::{
     adaptive::SystemClock,
     output::{build_hosts, render_json, render_terminal, JSON_SCHEMA_VERSION},
     scan::{rescan_filtered, run_pass, run_pass_adaptive, AdaptivePass},
+    service::Detector,
     target::{host_alive, measure_rtt},
     udp::run_udp_pass,
 };
@@ -48,6 +49,14 @@ pub async fn run(args: Args) -> Result<(), String> {
 
     // Port selection: --all > --top > -p > default (top 1000, like nmap)
     let ports = ports::select_ports(args.all, args.top, args.ports.as_deref())?;
+
+    // Service signatures: user files are loaded before the embedded table.
+    let detector = match args.probe_dir.as_deref() {
+        Some(dir) => {
+            Detector::with_dir(dir).map_err(|e| format!("invalid --probe-dir {dir}: {e}"))?
+        }
+        None => Detector::embedded().clone(),
+    };
 
     // Resolve targets
     let mut ips: Vec<IpAddr> = Vec::new();
@@ -203,7 +212,7 @@ pub async fn run(args: Args) -> Result<(), String> {
         );
     }
 
-    let out_hosts = build_hosts(&ips, all, args.ping, args.udp);
+    let out_hosts = build_hosts(&ips, all, args.ping, args.udp, &detector);
     if !args.json {
         eprint!("\r{:<30}\r", "");
     }

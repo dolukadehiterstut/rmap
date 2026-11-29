@@ -38,6 +38,9 @@ pub struct Args {
     /// Force active service probes even without --banner
     #[arg(long)]
     pub service: bool,
+    /// Directory with TOML service signatures (overrides embedded signatures)
+    #[arg(long, value_name = "DIR")]
+    pub probe_dir: Option<String>,
     /// Run host discovery first and skip hosts that do not respond
     #[arg(long)]
     pub ping: bool,

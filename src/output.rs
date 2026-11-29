@@ -8,7 +8,7 @@ use crate::{
     adaptive::AdaptiveSummary,
     ports::service_name,
     scan::{ProbeResult, State},
-    service::detect,
+    service::Detector,
     util::fmt_dur,
 };
 
@@ -66,6 +66,7 @@ pub fn build_hosts(
     results: Vec<ProbeResult>,
     keep_empty: bool,
     udp: bool,
+    detector: &Detector,
 ) -> Vec<HostOut> {
     let proto = if udp { "udp" } else { "tcp" };
     let mut hosts: BTreeMap<IpAddr, HostAcc> =
@@ -74,7 +75,7 @@ pub fn build_hosts(
         let acc = hosts.entry(ip).or_default();
         match state {
             State::Open => {
-                let detected = detect(banner.as_deref(), port);
+                let detected = detector.detect(banner.as_deref(), port);
                 acc.open.push(PortOut {
                     port,
                     state: "open",
@@ -256,6 +257,7 @@ mod tests {
             ],
             false,
             false,
+            Detector::embedded(),
         );
 
         assert_eq!(hosts.len(), 1);
@@ -282,12 +284,43 @@ mod tests {
             )],
             false,
             false,
+            Detector::embedded(),
         );
 
         let port = &hosts[0].open[0];
         assert_eq!(port.service, "ssh");
         assert_eq!(port.version.as_deref(), Some("9.6"));
         assert_eq!(port.confidence, Some("high"));
+    }
+
+    #[test]
+    fn build_hosts_uses_the_supplied_detector() {
+        let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
+        let detector = Detector::from_toml(
+            r#"
+            [[signature]]
+            name = "acme"
+            confidence = "medium"
+            match = '^ACME ready'
+            version = '^ACME ready (?P<version>[0-9.]+)'
+            "#,
+        )
+        .unwrap();
+        let hosts = build_hosts(
+            &ips,
+            vec![(
+                "127.0.0.1".parse().unwrap(),
+                9000,
+                State::Open,
+                Some("ACME ready 4.2".into()),
+            )],
+            false,
+            false,
+            &detector,
+        );
+
+        assert_eq!(hosts[0].open[0].service, "acme");
+        assert_eq!(hosts[0].open[0].version.as_deref(), Some("4.2"));
     }
 
     #[test]
@@ -298,6 +331,7 @@ mod tests {
             vec![result("127.0.0.1", 3306, State::Open)],
             false,
             false,
+            Detector::embedded(),
         );
 
         let port = &hosts[0].open[0];
@@ -349,6 +383,7 @@ mod tests {
             ],
             false,
             true,
+            Detector::embedded(),
         );
 
         let host = &hosts[0];
@@ -363,6 +398,7 @@ mod tests {
             vec![result("127.0.0.1", 123, State::OpenFiltered)],
             false,
             true,
+            Detector::embedded(),
         );
         assert_eq!(only_silent.len(), 1, "UDP silence must be reported");
     }
@@ -404,8 +440,11 @@ mod tests {
     #[test]
     fn empty_hosts_are_kept_only_when_requested() {
         let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
-        assert!(build_hosts(&ips, Vec::new(), false, false).is_empty());
-        assert_eq!(build_hosts(&ips, Vec::new(), true, false).len(), 1);
+        assert!(build_hosts(&ips, Vec::new(), false, false, Detector::embedded()).is_empty());
+        assert_eq!(
+            build_hosts(&ips, Vec::new(), true, false, Detector::embedded()).len(),
+            1
+        );
     }
 
     #[test]

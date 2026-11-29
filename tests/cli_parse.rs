@@ -169,6 +169,7 @@ fn help_lists_every_existing_flag() {
         "-r, --retries",
         "-b, --banner",
         "--service",
+        "--probe-dir <DIR>",
         "--ping",
         "--json",
         "--udp",

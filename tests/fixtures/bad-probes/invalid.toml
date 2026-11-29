@@ -1,0 +1,7 @@
+# Intentionally broken signature for --probe-dir error handling tests:
+# the TOML is valid but the match regex is not.
+
+[[signature]]
+name = "broken"
+confidence = "high"
+match = '['
