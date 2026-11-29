@@ -148,6 +148,18 @@ fn readme_documents_service_detection() {
 }
 
 #[test]
+fn readme_has_a_machine_readable_json_example() {
+    let readme = read("README.md");
+    for field in [
+        "\"schema_version\": \"3\"",
+        "\"open_filtered_ports\"",
+        "jq '.hosts[0].open[].service'",
+    ] {
+        assert!(readme.contains(field), "JSON example is missing {field:?}");
+    }
+}
+
+#[test]
 fn service_signatures_are_documented_as_toml_regex() {
     let data = read("data/service-signatures.toml");
     for field in [

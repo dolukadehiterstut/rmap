@@ -139,6 +139,37 @@ Host: 192.168.1.10  (0 closed, 0 filtered, 1 open|filtered)
   161/udp   open|filtered snmp
 ```
 
+`--json` writes one document to stdout; progress and diagnostics go to stderr:
+
+```json
+{
+  "schema_version": "3",
+  "hosts_scanned": 1,
+  "ports_per_host": 1,
+  "duration_ms": 3,
+  "hosts": [{
+    "ip": "127.0.0.1",
+    "open": [{
+      "port": 22,
+      "state": "open",
+      "service": "ssh",
+      "version": "9.6",
+      "confidence": "high",
+      "banner": "SSH-2.0-OpenSSH_9.6"
+    }],
+    "closed": 0,
+    "filtered": 0,
+    "filtered_ports": [],
+    "proto": "tcp",
+    "open_filtered": 0,
+    "open_filtered_ports": []
+  }]
+}
+```
+
+For automation, pipe it to `jq '.hosts[0].open[].service'`. Full field contract:
+[docs/json-schema.md](docs/json-schema.md).
+
 [Terminal demo (`docs/demo.cast`)](docs/demo.cast) — recorded against a local
 listener; playback needs `asciinema` (`pip install asciinema`). Play it with
 `asciinema play docs/demo.cast` or regenerate it with
