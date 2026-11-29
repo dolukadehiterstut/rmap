@@ -158,6 +158,7 @@ fn help_lists_every_existing_flag() {
     assert!(output.status.success());
 
     let help = String::from_utf8_lossy(&output.stdout);
+    assert!(help.contains("Legacy alias"), "{help}");
     for flag in [
         "-p, --ports",
         "--top",

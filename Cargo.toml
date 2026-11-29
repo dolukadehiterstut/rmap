@@ -4,6 +4,8 @@
 name = "rmap-scanner"
 version = "0.3.0"
 edition = "2021"
+# Current clap/tokio releases require Rust 1.85; CI pins 1.100.0.
+rust-version = "1.85.0"
 description = "Fast async TCP and UDP port scanner with service detection, IPv6 and JSON output"
 license = "MIT"
 readme = "README.md"
@@ -28,7 +30,7 @@ rand = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Pinned: regex gives real case-insensitive banner matching; toml parses the
-# user-extensible signature files. Both are MIT/Apache-2.0 and Rust 1.65+.
+# user-extensible signature files. Both are MIT/Apache-2.0.
 regex = "=1.13.2"
 toml = "=0.8.23"
 

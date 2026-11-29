@@ -32,10 +32,10 @@ pub struct Args {
     /// Retries for filtered (timed-out) ports
     #[arg(short, long, default_value_t = 0)]
     pub retries: u32,
-    /// Banner grabbing / simple HTTP probe
+    /// Legacy alias for --service: grab banners and detect services
     #[arg(short = 'b', long)]
     pub banner: bool,
-    /// Force active service probes even without --banner
+    /// Force active service probes (also enabled by --banner)
     #[arg(long)]
     pub service: bool,
     /// Directory with TOML service signatures (overrides embedded signatures)

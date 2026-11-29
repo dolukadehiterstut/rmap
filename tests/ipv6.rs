@@ -102,10 +102,14 @@ fn ipv6_scan_uses_lower_concurrency() {
         String::from_utf8_lossy(&output.stderr)
     );
     let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("cap 64"),
+        "missing IPv6 cap notice: {stderr}"
+    );
     let reported: usize = stderr
-        .split("concurrency ")
-        .nth(1)
-        .expect("concurrency line")
+        .lines()
+        .find_map(|line| line.strip_prefix("IPv6: concurrency limited to "))
+        .expect("IPv6 concurrency notice")
         .split_whitespace()
         .next()
         .unwrap()

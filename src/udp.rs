@@ -24,7 +24,7 @@ const PROBE_DATA: &str = include_str!("../data/udp-probes.txt");
 const MAX_BANNER_CHARS: usize = 80;
 
 fn decode_hex(s: &str) -> Result<Vec<u8>, String> {
-    if !s.len().is_multiple_of(2) {
+    if s.len() % 2 != 0 {
         return Err(format!("odd-length hex payload: {s}"));
     }
     s.as_bytes()
