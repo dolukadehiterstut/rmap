@@ -12,14 +12,15 @@ use crate::{
     util::fmt_dur,
 };
 
-/// rmap logo, printed once at the top of terminal reports. JSON output never
-/// includes it, so `--json` stdout stays machine-readable.
-pub const ASCII_LOGO: &str = r"88d888b. 88d8b.d8b. .d8888b. 88d888b.
-88'  `88 88'`88'`88 88'  `88 88'  `88
-88       88  88  88 88.  .88 88.  .88
-dP       dP  dP  dP `88888P8 88Y888P'
-                             88
-                             dP";
+/// rmap logo, printed once at the top of terminal reports. This is the exact
+/// `figlet -f standard rmap` artwork (outer blank lines and trailing spaces
+/// trimmed). JSON output never includes it, so `--json` stdout stays
+/// machine-readable.
+pub const ASCII_LOGO: &str = r" _ __ _ __ ___   __ _ _ __
+| '__| '_ ` _ \ / _` | '_ \
+| |  | | | | | | (_| | |_) |
+|_|  |_| |_| |_|\__,_| .__/
+                     |_|";
 
 #[derive(Serialize)]
 pub struct PortOut {
@@ -360,8 +361,8 @@ mod tests {
             &[],
             AdaptiveSummary::fixed(1),
         );
-        assert!(text.starts_with("88d888b."), "{text}");
-        assert!(text.contains("88Y888P'"), "{text}");
+        assert!(text.starts_with(ASCII_LOGO), "{text}");
+        assert!(text.contains("|_|  |_| |_| |_|\\__,_| .__/"), "{text}");
 
         let report = Report {
             schema_version: JSON_SCHEMA_VERSION,
@@ -370,7 +371,7 @@ mod tests {
             duration_ms: 1,
             hosts: Vec::new(),
         };
-        assert!(!render_json(&report).contains("88d888b."));
+        assert!(!render_json(&report).contains(" _ __ _ __ ___"));
     }
 
     #[test]

@@ -4,13 +4,20 @@
 Fast async TCP/UDP port scanner: it finds open ports and services on hosts you own, with a small auditable codebase instead of nmap's full stack.
 
 ```console
-$ rmap 45.33.32.156 --top 3 -b
+$ rmap 45.33.32.156 --top 3 --service
+ _ __ _ __ ___   __ _ _ __
+| '__| '_ ` _ \ / _` | '_ \
+| |  | | | | | | (_| | |_) |
+|_|  |_| |_| |_|\__,_| .__/
+                     |_|
+
 Host: 45.33.32.156  (2 closed, 0 filtered)
   80/tcp    open      http            Server: Apache/2.4.7 (Ubuntu)
 ```
 
-`rmap` reports resolved addresses; `scanme.nmap.org` is used in the usage
-examples below when DNS resolution is convenient.
+The ASCII banner is part of every terminal report; `--json` stdout stays pure
+JSON and never contains it. `rmap` reports resolved addresses; `scanme.nmap.org`
+is used in the usage examples below when DNS resolution is convenient.
 
 > **Legal notice:** use `rmap` only on systems you own or are explicitly authorized to test.
 > See [SECURITY.md](SECURITY.md).
@@ -25,7 +32,7 @@ examples below when DNS resolution is convenient.
 - Port specs: `80`, `20-100`, `22,80,443,8000-8100`, or `--top N` for the most common ports
 - Smart retries: only timed-out (filtered) ports are retried; RST (closed) returns immediately
 - Randomized scan order to spread load and reduce rate-limit / IDS triggers
-- Service/version detection from [TOML + regex signatures](docs/service-signatures.md) and a lightweight HTTP `HEAD` probe, with port-based fallback (`--service` forces active probes, `--probe-dir` adds your own signatures)
+- Service/version detection from [TOML + regex signatures](docs/service-signatures.md) and a lightweight HTTP `HEAD` probe, with port-based fallback (`--service` forces active probes, `-b/--banner` is a legacy alias, `--probe-dir` adds your own signatures)
 - Machine-readable `--json` output ([schema v3](docs/json-schema.md))
 - Automatically raises the file-descriptor limit on Unix
 
@@ -67,8 +74,8 @@ A checkout can still be built directly with `cargo build --release`.
 ## Usage
 
 ```bash
-# Scan the 20 most common ports on a host with banner grabbing
-rmap scanme.nmap.org --top 20 -b
+# Scan the 20 most common ports on a host with service detection
+rmap scanme.nmap.org --top 20 --service
 
 # Discover live hosts in a subnet, then scan them
 rmap 192.168.1.0/24 --ping --top 50
@@ -109,12 +116,11 @@ IPv6 targets use a 64-probe concurrency cap; rmap prints a notice when it applie
 ### Example output
 
 ```
-88d888b. 88d8b.d8b. .d8888b. 88d888b.
-88'  `88 88'`88'`88 88'  `88 88'  `88
-88       88  88  88 88.  .88 88.  .88
-dP       dP  dP  dP `88888P8 88Y888P'
-                             88
-                             dP
+ _ __ _ __ ___   __ _ _ __
+| '__| '_ ` _ \ / _` | '_ \
+| |  | | | | | | (_| | |_) |
+|_|  |_| |_| |_|\__,_| .__/
+                     |_|
 
 Host: 192.168.1.10  (1021 closed, 0 filtered)
   PORT      STATE   SERVICE          BANNER

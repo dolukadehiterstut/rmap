@@ -1,6 +1,6 @@
-{"version": 2, "width": 80, "height": 24, "timestamp": 1795988368, "env": {"SHELL": "/usr/bin/bash", "TERM": "xterm-256color"}, "title": "rmap: banner and service detection"}
-[1.06269, "o", "$ rmap 127.0.0.1 -p 42809 -t 500 -c 1 --no-rescan --no-shuffle -b\r\n"]
-[1.137656, "o", "rmap: 1 hosts x 1 ports = 1 probes, concurrency 1\r\n"]
-[1.138297, "o", "\r                              \r"]
-[1.138427, "o", "88d888b. 88d8b.d8b. .d8888b. 88d888b.\r\n88'  `88 88'`88'`88 88'  `88 88'  `88\r\n88       88  88  88 88.  .88 88.  .88\r\ndP       dP  dP  dP `88888P8 88Y888P'\r\n                             88\r\n                             dP\r\n\r\n\r\nHost: 127.0.0.1  (0 closed, 0 filtered)\r\n  PORT      STATE     SERVICE         BANNER\r\n  42809/tcp open      ssh 9.6         SSH-2.0-OpenSSH_9.6\r\n\r\n1 hosts, 1 open ports\r\nTotal time: 0.0s (first pass 1000 probes/s)\r\nPhases: scan 0.0s\r\nconcurrency: 1 → 1, 0 adaptations\r\n"]
-[10.141102, "o", "\r\nDemo complete (local listener, no remote host contacted).\r\n"]
+{"version": 2, "width": 80, "height": 24, "timestamp": 1795988958, "env": {"SHELL": "/usr/bin/bash", "TERM": "xterm-256color"}, "title": "rmap: banner and service detection"}
+[1.065211, "o", "$ rmap 127.0.0.1 -p 35499 -t 500 -c 1 --no-rescan --no-shuffle -b\r\n"]
+[1.133027, "o", "rmap: 1 hosts x 1 ports = 1 probes, concurrency 1\r\n"]
+[1.133875, "o", "\r                              \r"]
+[1.134002, "o", " _ __ _ __ ___   __ _ _ __\r\n| '__| '_ ` _ \\ / _` | '_ \\\r\n| |  | | | | | | (_| | |_) |\r\n|_|  |_| |_| |_|\\__,_| .__/\r\n                     |_|\r\n\r\n\r\nHost: 127.0.0.1  (0 closed, 0 filtered)\r\n  PORT      STATE     SERVICE         BANNER\r\n  35499/tcp open      ssh 9.6         SSH-2.0-OpenSSH_9.6\r\n\r\n1 hosts, 1 open ports\r\nTotal time: 0.0s (first pass 1000 probes/s)\r\nPhases: scan 0.0s\r\nconcurrency: 1 → 1, 0 adaptations\r\n"]
+[10.137963, "o", "\r\nDemo complete (local listener, no remote host contacted).\r\n"]
