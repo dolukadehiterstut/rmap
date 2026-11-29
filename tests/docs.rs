@@ -34,3 +34,17 @@ fn json_schema_doc_matches_the_current_version() {
     assert!(doc.contains("hosts_scanned"));
     assert!(doc.contains("filtered_ports"));
 }
+
+#[test]
+fn ci_runs_all_required_checks() {
+    let ci = read(".github/workflows/ci.yml");
+    for command in [
+        "cargo fmt --all -- --check",
+        "cargo clippy --all-targets -- -D warnings",
+        "cargo test --all-targets",
+        "cargo deny check",
+        "cargo audit",
+    ] {
+        assert!(ci.contains(command), "CI is missing {command:?}");
+    }
+}
