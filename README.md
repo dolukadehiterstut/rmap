@@ -122,6 +122,8 @@ Host: 192.168.1.10  (1021 closed, 0 filtered)
   80/tcp    open    nginx 1.25      Server: nginx/1.25
 ```
 
+![rmap terminal output](ss.png)
+
 UDP output uses `/udp` rows and reports silence separately:
 
 ```
