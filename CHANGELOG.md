@@ -19,6 +19,7 @@ Semantic Versioning.
   `PKGBUILD` template.
 - A local asciinema demo (`docs/demo.cast`) with `scripts/record-demo.sh`, plus
   README Requirements and Limitations sections and a JSON schema link.
+- An rmap ASCII logo at the top of terminal reports; `--json` stdout is unchanged.
 
 ### Changed
 

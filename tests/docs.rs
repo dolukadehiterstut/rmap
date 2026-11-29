@@ -19,6 +19,7 @@ fn readme_first_ten_lines_cover_purpose_and_real_output() {
     assert!(readme.contains("The crates.io package is `rmap-scanner`"));
     assert!(readme.contains("cargo install --git"));
     assert!(readme.contains("scanme.nmap.org"));
+    assert!(readme.contains("88d888b. 88d8b.d8b."));
 }
 
 #[test]

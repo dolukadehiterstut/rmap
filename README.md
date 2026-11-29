@@ -109,6 +109,13 @@ IPv6 targets use a 64-probe concurrency cap; rmap prints a notice when it applie
 ### Example output
 
 ```
+88d888b. 88d8b.d8b. .d8888b. 88d888b.
+88'  `88 88'`88'`88 88'  `88 88'  `88
+88       88  88  88 88.  .88 88.  .88
+dP       dP  dP  dP `88888P8 88Y888P'
+                             88
+                             dP
+
 Host: 192.168.1.10  (1021 closed, 0 filtered)
   PORT      STATE   SERVICE          BANNER
   22/tcp    open    ssh 9.6         SSH-2.0-OpenSSH_9.6

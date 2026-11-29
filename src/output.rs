@@ -12,6 +12,15 @@ use crate::{
     util::fmt_dur,
 };
 
+/// rmap logo, printed once at the top of terminal reports. JSON output never
+/// includes it, so `--json` stdout stays machine-readable.
+pub const ASCII_LOGO: &str = r"88d888b. 88d8b.d8b. .d8888b. 88d888b.
+88'  `88 88'`88'`88 88'  `88 88'  `88
+88       88  88  88 88.  .88 88.  .88
+dP       dP  dP  dP `88888P8 88Y888P'
+                             88
+                             dP";
+
 #[derive(Serialize)]
 pub struct PortOut {
     pub port: u16,
@@ -138,6 +147,7 @@ pub fn render_terminal(
     adaptive: AdaptiveSummary,
 ) -> String {
     let mut out = String::new();
+    writeln!(out, "{ASCII_LOGO}\n").unwrap();
     let mut total_open = 0;
     // Keep the historical spacing for TCP; `open|filtered` needs a wider column.
     let state_width = if out_hosts.iter().any(|h| h.open_filtered > 0) {
@@ -338,6 +348,29 @@ mod tests {
         assert_eq!(port.service, "mysql");
         assert_eq!(port.version, None);
         assert_eq!(port.confidence, Some("low"));
+    }
+
+    #[test]
+    fn terminal_starts_with_logo_but_json_does_not() {
+        let text = render_terminal(
+            &[],
+            0,
+            0,
+            Duration::from_millis(1),
+            &[],
+            AdaptiveSummary::fixed(1),
+        );
+        assert!(text.starts_with("88d888b."), "{text}");
+        assert!(text.contains("88Y888P'"), "{text}");
+
+        let report = Report {
+            schema_version: JSON_SCHEMA_VERSION,
+            hosts_scanned: 0,
+            ports_per_host: 0,
+            duration_ms: 1,
+            hosts: Vec::new(),
+        };
+        assert!(!render_json(&report).contains("88d888b."));
     }
 
     #[test]
