@@ -5,3 +5,4 @@
 /benchmarks/results/*
 !/benchmarks/results/.gitkeep
 /benchmarks/scripts/__pycache__/
+/fuzz/scripts/__pycache__/

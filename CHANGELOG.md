@@ -24,7 +24,8 @@ Semantic Versioning.
   never modified and rmap stays unprivileged.
 - An isolated `fuzz/` workspace with libFuzzer targets for target, port and TOML
   signature parsing, plus a reproduction guide. A pure `parse_literal` helper
-  keeps fuzzing free of DNS/network access.
+  keeps fuzzing free of DNS/network access. Dated evidence records 60-second
+  runs (1,568,085 executed units, zero crashes) with raw logs and statistics.
 - Tag-driven release pipeline that validates the tag against `Cargo.toml`,
   re-runs all checks, builds four Unix artifacts with SHA256 checksums, creates
   the GitHub Release idempotently and publishes via crates.io OIDC Trusted

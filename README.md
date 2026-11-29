@@ -354,7 +354,7 @@ permanent controlled reference. An earlier 0.3.0 snapshot remains in
 
 `cargo test --all-targets` produced **161 passed, 0 failed** across 12 test
 binaries; the full output is committed at
-[benchmarks/evidence/test-run-20261129T2308Z.log](benchmarks/evidence/test-run-20261129T2308Z.log).
+[benchmarks/evidence/test-run-20261129T2336Z.log](benchmarks/evidence/test-run-20261129T2336Z.log).
 `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`,
 `cargo build --release --locked`, `cargo package --list`,
 `cargo publish --dry-run --locked` and `cargo +1.85.0 build --release --locked`
@@ -382,6 +382,28 @@ The workflow runs `cargo fmt --all -- --check`, `cargo clippy --all-targets --
 -D warnings`, `cargo test --all-targets`, `cargo build --release`,
 `cargo package --list` and `cargo publish --dry-run --locked`.
 CI never scans a public target. It only builds and tests local fixtures.
+
+### Fuzzing evidence
+
+Measured with [`record_fuzz.py`](fuzz/scripts/record_fuzz.py), which runs each
+pure harness with `cargo +nightly fuzz run <target> -- -max_total_time=60
+-timeout=5 -print_final_stats=1` and captures the raw libFuzzer output. Rust
+1.102.0-nightly, cargo-fuzz 0.13.2, Linux 7.3.4 (16 CPUs):
+
+| Target | Wall (s) | Executed | Exec/s | New corpus units | Peak RSS (MB) | Bugs found |
+|--------|---------:|---------:|-------:|-----------------:|--------------:|-----------:|
+| `target_parser` | 61.26 | 467,324 | 7,661 | 2,575 | 477 | 0 |
+| `port_parser` | 61.31 | 126,954 | 2,081 | 224 | 342 | 0 |
+| `signature_parser` | 62.12 | 973,807 | 15,964 | 5,071 | 506 | 0 |
+
+**Total: 1,568,085 executed test units in 184.69 s wall time. Bugs found: 0**
+— no crash artifact, panic or sanitizer error was reported; the fuzzer wrote no
+file under `fuzz/artifacts/`. A 60-second budget cannot prove the absence of
+bugs, and the harnesses perform no DNS, network, root or raw-socket operations.
+Evidence: [raw log](fuzz/evidence/fuzz-20261129T2331Z.log),
+[JSON stats](fuzz/evidence/fuzz-20261129T2331Z.json) and
+[summary](fuzz/evidence/fuzz-20261129T2331Z.md). The fuzz workspace is isolated
+from the published crate.
 
 ## Roadmap
 

@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-11-29T23:34:36+00:00",
+  "kind": "libfuzzer-fixed-budget",
+  "environment": {
+    "os": "Linux-7.3.4-arch1-2-x86_64-with-glibc2.44",
+    "python": "3.14.10",
+    "cpu_count": 16,
+    "nightly_rustc": "rustc 1.102.0-nightly (6181cc4f0 2026-11-28)",
+    "cargo_fuzz": "cargo-fuzz 0.13.2"
+  },
+  "seconds_per_target": 60,
+  "command_template": "cargo +nightly fuzz run <target> -- -max_total_time=<seconds> -timeout=5 -print_final_stats=1",
+  "runs": {
+    "target_parser": {
+      "command": "cargo +nightly fuzz run target_parser -- -max_total_time=60 -timeout=5 -print_final_stats=1",
+      "started_at": "2026-11-29T23:31:32+00:00",
+      "wall_seconds": 61.26,
+      "exit_code": 0,
+      "stats": {
+        "executed_units": 467324,
+        "average_exec_per_sec": 7661,
+        "new_units_added": 2575,
+        "slowest_unit_time_sec": 0,
+        "peak_rss_mb": 477,
+        "done_runs": 467324,
+        "reporter_seconds": 61,
+        "crash_artifacts": [],
+        "crash_errors": [],
+        "clean_finish": true
+      }
+    },
+    "port_parser": {
+      "command": "cargo +nightly fuzz run port_parser -- -max_total_time=60 -timeout=5 -print_final_stats=1",
+      "started_at": "2026-11-29T23:32:33+00:00",
+      "wall_seconds": 61.31,
+      "exit_code": 0,
+      "stats": {
+        "executed_units": 126954,
+        "average_exec_per_sec": 2081,
+        "new_units_added": 224,
+        "slowest_unit_time_sec": 0,
+        "peak_rss_mb": 342,
+        "done_runs": 126954,
+        "reporter_seconds": 61,
+        "crash_artifacts": [],
+        "crash_errors": [],
+        "clean_finish": true
+      }
+    },
+    "signature_parser": {
+      "command": "cargo +nightly fuzz run signature_parser -- -max_total_time=60 -timeout=5 -print_final_stats=1",
+      "started_at": "2026-11-29T23:33:34+00:00",
+      "wall_seconds": 62.12,
+      "exit_code": 0,
+      "stats": {
+        "executed_units": 973807,
+        "average_exec_per_sec": 15964,
+        "new_units_added": 5071,
+        "slowest_unit_time_sec": 0,
+        "peak_rss_mb": 506,
+        "done_runs": 973807,
+        "reporter_seconds": 61,
+        "crash_artifacts": [],
+        "crash_errors": [],
+        "clean_finish": true
+      }
+    }
+  },
+  "totals": {
+    "wall_seconds": 184.69,
+    "executed_units": 1568085,
+    "crashes": 0
+  }
+}

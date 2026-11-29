@@ -159,6 +159,10 @@ fn fuzz_targets_are_isolated_and_documented() {
         "fuzz/fuzz_targets/target_parser.rs",
         "fuzz/fuzz_targets/port_parser.rs",
         "fuzz/fuzz_targets/signature_parser.rs",
+        "fuzz/scripts/record_fuzz.py",
+        "fuzz/evidence/fuzz-20261129T2331Z.json",
+        "fuzz/evidence/fuzz-20261129T2331Z.md",
+        "fuzz/evidence/fuzz-20261129T2331Z.log",
     ] {
         assert!(root.join(path).exists(), "missing fuzz file {path}");
     }
@@ -179,9 +183,57 @@ fn fuzz_targets_are_isolated_and_documented() {
     ] {
         assert!(guide.contains(command), "fuzz guide is missing {command:?}");
     }
+    let guide_run = read("fuzz/README.md");
+    for phrase in [
+        "./fuzz/scripts/record_fuzz.py --root . --seconds 60",
+        "Recorded run: 2026-11-29",
+        "1,568,085",
+    ] {
+        assert!(
+            guide_run.contains(phrase),
+            "fuzz guide is missing {phrase:?}"
+        );
+    }
+    let script = read("fuzz/scripts/record_fuzz.py");
+    for phrase in [
+        "max_total_time",
+        "stat::number_of_executed_units",
+        "crash_artifacts",
+        "fuzz/evidence",
+    ] {
+        assert!(
+            script.contains(phrase),
+            "fuzz recorder is missing {phrase:?}"
+        );
+    }
+
+    let report: serde_json::Value =
+        serde_json::from_str(&read("fuzz/evidence/fuzz-20261129T2331Z.json"))
+            .expect("valid fuzz evidence JSON");
+    assert_eq!(report["totals"]["executed_units"].as_u64(), Some(1_568_085));
+    assert_eq!(report["totals"]["crashes"].as_u64(), Some(0));
+    assert_eq!(report["totals"]["wall_seconds"].as_f64(), Some(184.69));
+    for target in ["target_parser", "port_parser", "signature_parser"] {
+        assert_eq!(
+            report["runs"][target]["stats"]["clean_finish"].as_bool(),
+            Some(true),
+            "{target} did not finish cleanly"
+        );
+        assert_eq!(report["runs"][target]["exit_code"].as_u64(), Some(0));
+    }
+
     let readme = read("README.md");
     assert!(readme.contains("fuzz/README.md"));
     assert!(readme.contains("cargo fuzz run signature_parser"));
+    for phrase in [
+        "### Fuzzing evidence",
+        "1,568,085 executed test units",
+        "Bugs found: 0",
+        "fuzz/evidence/fuzz-20261129T2331Z.log",
+        "fuzz/evidence/fuzz-20261129T2331Z.json",
+    ] {
+        assert!(readme.contains(phrase), "README is missing {phrase:?}");
+    }
 
     for target in [
         "fuzz/fuzz_targets/target_parser.rs",
@@ -307,7 +359,7 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "benchmarks/evidence/scanme-nmap-20261129T2305Z.md",
         "benchmarks/evidence/juice-shop-20261129T2305Z.json",
         "benchmarks/evidence/juice-shop-20261129T2305Z.md",
-        "benchmarks/evidence/test-run-20261129T2308Z.log",
+        "benchmarks/evidence/test-run-20261129T2336Z.log",
     ] {
         assert!(root.join(path).exists(), "missing evidence file {path}");
     }
@@ -318,7 +370,7 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "https://owasp.org/www-project-juice-shop/",
         "benchmarks/evidence/scanme-nmap-20261129T2305Z.json",
         "benchmarks/evidence/juice-shop-20261129T2305Z.json",
-        "benchmarks/evidence/test-run-20261129T2308Z.log",
+        "benchmarks/evidence/test-run-20261129T2336Z.log",
         "passed, 0 failed",
     ] {
         assert!(readme.contains(link), "README is missing {link:?}");
