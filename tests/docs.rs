@@ -126,13 +126,16 @@ fn benchmark_doc_reports_real_measurements() {
     assert!(readme.contains("docs/benchmark.md"));
     assert!(readme.contains("### Local baseline"));
     assert!(
-        readme.find("### Local baseline").unwrap() < readme.find("### Remote host").unwrap(),
-        "local baseline must come before the remote table"
+        readme.find("### Local baseline").unwrap()
+            < readme
+                .find("### Authorized public targets (verified 2026-11-29)")
+                .unwrap(),
+        "local baseline must come before the public target table"
     );
     assert!(readme.contains("2026-11-29"));
     assert!(readme.contains("outside our control"));
     assert!(readme.contains("VPS measurement"));
-    assert!(readme.contains("1.76 s"));
+    assert!(readme.contains("0.2538 s") && readme.contains("0.1263 s"));
     assert!(!readme.contains("TBD"), "README still has benchmark TBDs");
 
     let bench = read("docs/benchmark.md");
@@ -261,6 +264,63 @@ fn benchmark_harness_is_present_and_fail_closed() {
         assert!(
             data.contains("target = \"\""),
             "{path} has an invented target"
+        );
+    }
+}
+
+#[test]
+fn public_benchmark_evidence_is_allowlisted_and_documented() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    assert!(root.join("benchmarks/evidence").is_dir());
+
+    let runner = read("benchmarks/scripts/run_public.py");
+    for target in ["scanme.nmap.org", "demo.owasp-juice.shop"] {
+        assert!(runner.contains(target), "public script missing {target}");
+    }
+    assert!(
+        !runner.contains("http://example.com"),
+        "no placeholder targets in the public runner"
+    );
+    assert!(
+        runner.contains("no independent"),
+        "accuracy limits must be stated"
+    );
+
+    let guide = read("benchmarks/README.md");
+    assert!(guide.contains("Public authorized targets"));
+    assert!(guide.contains("accuracy is not"));
+    for path in [
+        "benchmarks/scenarios/public/scanme-nmap.toml",
+        "benchmarks/scenarios/public/juice-shop.toml",
+        "benchmarks/evidence/scanme-nmap-20261129T2252Z.json",
+        "benchmarks/evidence/scanme-nmap-20261129T2252Z.md",
+        "benchmarks/evidence/juice-shop-20261129T2252Z.json",
+        "benchmarks/evidence/juice-shop-20261129T2252Z.md",
+        "benchmarks/evidence/test-run-20261129T2253Z.log",
+    ] {
+        assert!(root.join(path).exists(), "missing evidence file {path}");
+    }
+
+    let readme = read("README.md");
+    for link in [
+        "https://nmap.org/book/man.html",
+        "https://owasp.org/www-project-juice-shop/",
+        "benchmarks/evidence/scanme-nmap-20261129T2252Z.json",
+        "benchmarks/evidence/juice-shop-20261129T2252Z.json",
+        "benchmarks/evidence/test-run-20261129T2253Z.log",
+        "passed, 0 failed",
+    ] {
+        assert!(readme.contains(link), "README is missing {link:?}");
+    }
+    for scenario in ["scanme-nmap.toml", "juice-shop.toml"] {
+        let data = read(&format!("benchmarks/scenarios/public/{scenario}"));
+        assert!(
+            data.contains("authorized = true"),
+            "{scenario} is not authorized"
+        );
+        assert!(
+            data.contains("permission_url"),
+            "{scenario} has no permission source"
         );
     }
 }

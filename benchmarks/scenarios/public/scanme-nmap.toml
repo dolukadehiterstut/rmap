@@ -1,0 +1,13 @@
+# Explicitly authorized public target: Nmap Project's own example host.
+# Permission: https://nmap.org/book/man.html (Example 15.1, HTTP title
+# "Go ahead and ScanMe!"). Connect-only, small port set, no payloads.
+[scenario]
+name = "scanme-nmap"
+authorized = true
+target = "scanme.nmap.org"
+permission_url = "https://nmap.org/book/man.html"
+ports = "22,80,443,8080"
+
+[limits]
+concurrency = 100
+timeout_ms = 1500

@@ -245,22 +245,58 @@ Median of three runs on loopback with a temporary listener on `8080/tcp`:
 Both identified `8080/tcp` as open; rmap was 1.55x faster here. Loopback has no
 meaningful latency, loss or firewall delay, so this is not a remote benchmark.
 
-### Remote host
+### Authorized public targets (verified 2026-11-29)
 
-Dated **2026-11-29** snapshot against the public OWASP Juice Shop demo host:
-`rmap demo.owasp-juice.shop --top 1000 -c 500 --json` (rescan left at its
-default) and `nmap -sT --top-ports 1000 demo.owasp-juice.shop`, three runs each.
+Measured with the allowlisted harness
+[`run_public.py`](benchmarks/scripts/run_public.py): rmap 0.4.0 vs Nmap 7.993,
+Linux 7.3.4 (16 CPUs), **5 measured runs + 1 discarded warmup per tool**.
+Only two publicly sanctioned hosts are accepted, and a live HTTP(S) marker is
+verified before any scan:
 
-| Tool | Target | Median time | Open ports |
-|------|--------|-------------|------------|
-| rmap 0.3.0 | demo.owasp-juice.shop | 1.76 s | 21, 80, 443, 8080 |
-| nmap `-sT` 7.993 | demo.owasp-juice.shop | 5.42 s | same 4 ports |
+- `scanme.nmap.org` — [Nmap's own example target](https://nmap.org/book/man.html),
+  whose page title is literally “Go ahead and ScanMe!”
+- `demo.owasp-juice.shop` — [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/),
+  explicitly offered as a “guinea pig” for security tools
 
-Both agreed on all 4 open ports (100% completeness), but that is a weak signal
-with so few ports; both also saw 2 filtered ports, so much of the difference is
-likely timeout/rescan behaviour rather than detection accuracy. This host is
-outside our control and may change or disappear; a VPS measurement is still
-needed for a permanent reference.
+```bash
+cargo build --release
+./benchmarks/scripts/run_public.py --root . --scenario scanme-nmap
+./benchmarks/scripts/run_public.py --root . --scenario juice-shop
+```
+
+| Tool | Target | Ports | Median | p95 | Open ports |
+|------|--------|-------|-------:|----:|------------|
+| rmap 0.4.0 | scanme.nmap.org | 22,80,443,8080 | 0.2538 s | 0.2565 s | 22, 80 |
+| nmap `-sT` 7.993 | scanme.nmap.org | 22,80,443,8080 | 0.2635 s | 0.2692 s | 22, 80 |
+| rmap 0.4.0 | demo.owasp-juice.shop | 80,443,8080 | 0.1263 s | 0.1347 s | 80, 443, 8080 |
+| nmap `-sT` 7.993 | demo.owasp-juice.shop | 80,443,8080 | 0.1417 s | 0.1495 s | 80, 443, 8080 |
+
+Median time ratio rmap/Nmap: `0.9632` (scanme) and `0.8913` (Juice Shop).
+All 5 runs per tool agreed, and both tools returned the same open-port sets.
+Raw per-run data, exact commands, environment, permission sources and the live
+verification response are committed as evidence:
+[scanme JSON](benchmarks/evidence/scanme-nmap-20261129T2252Z.json),
+[scanme report](benchmarks/evidence/scanme-nmap-20261129T2252Z.md),
+[Juice Shop JSON](benchmarks/evidence/juice-shop-20261129T2252Z.json),
+[Juice Shop report](benchmarks/evidence/juice-shop-20261129T2252Z.md).
+
+**What this proves:** timing and cross-tool agreement for these ports on this
+network path at that time. **What it does not prove:** accuracy, FP/FN or
+superiority. The hosts are outside our control, so agreement between two
+scanners is not ground truth; no failed or slow run was dropped. Both tools used
+TCP connect scans only (no raw sockets, root or service payloads). A dedicated
+VPS measurement is still needed for a permanent controlled reference. An earlier
+0.3.0 snapshot remains in [docs/benchmark.md](docs/benchmark.md) for history.
+
+### Test evidence
+
+`cargo test --all-targets` produced **157 passed, 0 failed** across 11 test
+binaries; the full output is committed at
+[benchmarks/evidence/test-run-20261129T2253Z.log](benchmarks/evidence/test-run-20261129T2253Z.log).
+`cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`,
+`cargo build --release --locked`, `cargo package --list`,
+`cargo publish --dry-run --locked` and `cargo +1.85.0 build --release --locked`
+also passed locally.
 
 ## Roadmap
 

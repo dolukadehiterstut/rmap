@@ -14,6 +14,9 @@ Semantic Versioning.
 - A reproducible `benchmarks/` harness: controlled scenarios, five measured
   runs per tool, time/CPU/RSS/accuracy/filtered metrics, JSON results and
   generated Markdown reports. Remote scenarios are fail-closed and outside CI.
+- An allowlisted public-target runner with committed JSON/Markdown evidence and
+  a full test log, documenting timing and cross-tool agreement on Nmap's
+  `scanme.nmap.org` and OWASP Juice Shop without claiming accuracy.
 - An isolated `fuzz/` workspace with libFuzzer targets for target, port and TOML
   signature parsing, plus a reproduction guide. A pure `parse_literal` helper
   keeps fuzzing free of DNS/network access.

@@ -1,8 +1,10 @@
 # Reproducible benchmarks
 
 This directory benchmarks `rmap` against Nmap with **equivalent TCP connect
-scans**, controlled targets and machine-readable results. It does not benchmark
-arbitrary public hosts, and normal CI never contacts an external VPS.
+scans**, controlled targets and machine-readable results. It never scans
+arbitrary public hosts, and normal CI never contacts an external VPS. The only
+external targets are two explicitly sanctioned training hosts, handled by a
+separate allowlisted script (see “Public authorized targets” below).
 
 ## Quick start
 
@@ -81,6 +83,28 @@ python3 benchmarks/scripts/compare-results.py result-a.json result-b.json
 `summarize.py` writes the Markdown report beside the JSON when invoked by the
 runner; `compare-results.py` prints to stdout unless `--output` is given.
 
+## Public authorized targets
+
+`run_public.py` is intentionally separate from the local harness so it cannot
+be pointed at an arbitrary host:
+
+```bash
+./benchmarks/scripts/run_public.py --root . --scenario scanme-nmap
+./benchmarks/scripts/run_public.py --root . --scenario juice-shop
+```
+
+It accepts only `scanme.nmap.org` ([Nmap's example host](https://nmap.org/book/man.html))
+and `demo.owasp-juice.shop` ([OWASP's guinea pig](https://owasp.org/www-project-juice-shop/)).
+Each scenario must carry the matching `permission_url`, set `authorized = true`,
+stay under concurrency 200, and pass a live HTTP(S) authorization-marker check
+before the first packet. Scans are TCP connect only, with a small port list and
+no service payloads. Cross-tool agreement is reported; **accuracy is not**
+because nobody verifies every port of a third-party host.
+
+Dated JSON + Markdown evidence for both hosts is committed in `evidence/` and
+linked from the README. Re-running the script writes new timestamped files;
+only runs you are willing to publish should be committed.
+
 ## Limitations
 
 - Peak RSS is a cumulative high-water mark across all child processes in the
@@ -92,5 +116,6 @@ runner; `compare-results.py` prints to stdout unless `--output` is given.
   network, loss profile or firewall setup must be measured separately.
 - Small samples and transient filtering can swing percentages. Results are
   evidence for a specific environment, never a claim of universal superiority.
-- No benchmark result is committed to this repository. Generate your own with
-  the commands above; historical notes live in `docs/benchmark.md`.
+- Local/VPS results are not committed. Only dated, explicitly authorized public
+  observations are kept in `evidence/` as proof of published numbers; generate
+  your own with the commands above. Historical notes live in `docs/benchmark.md`.

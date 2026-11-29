@@ -1,0 +1,13 @@
+# Explicitly authorized public target: OWASP Juice Shop is offered for security
+# training and as a "guinea pig" for security tools.
+# Permission: https://owasp.org/www-project-juice-shop/
+[scenario]
+name = "juice-shop"
+authorized = true
+target = "demo.owasp-juice.shop"
+permission_url = "https://owasp.org/www-project-juice-shop/"
+ports = "80,443,8080"
+
+[limits]
+concurrency = 100
+timeout_ms = 1500
