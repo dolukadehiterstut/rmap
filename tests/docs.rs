@@ -53,7 +53,7 @@ fn local_docs_and_demo_links_exist() {
         "docs/json-schema.md",
         "docs/demo.cast",
         "scripts/record-demo.sh",
-        "ss.png",
+        "docs/screenshot-service-detection.png",
     ];
     let readme = read("README.md");
     for path in paths {
