@@ -52,7 +52,8 @@ A checkout can still be built directly with `cargo build --release`.
 ## Requirements
 
 - Rust **1.85.0+** to build or install from source (declared as `rust-version` in
-  `Cargo.toml`; CI pins 1.100.0).
+  `Cargo.toml`; CI verifies it with a 1.85.0 build job and pins 1.100.0 for the
+  main checks).
 - Linux, macOS, BSD and other Unix-like systems. Windows is not currently tested
   or supported; CI does not cover it. On Unix rmap raises the file-descriptor
   limit.

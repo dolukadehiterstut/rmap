@@ -202,7 +202,12 @@ fn ci_runs_all_required_checks() {
         "cargo test --all-targets",
         "cargo deny check",
         "cargo audit",
+        "cargo build --locked --release",
     ] {
         assert!(ci.contains(command), "CI is missing {command:?}");
     }
+    assert!(
+        ci.contains("toolchain: 1.85.0"),
+        "CI must verify the declared MSRV"
+    );
 }
