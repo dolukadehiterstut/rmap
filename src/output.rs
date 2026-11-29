@@ -5,6 +5,7 @@ use std::{collections::BTreeMap, fmt::Write, net::IpAddr, time::Duration};
 use serde::Serialize;
 
 use crate::{
+    adaptive::AdaptiveSummary,
     ports::service_name,
     scan::{ProbeResult, State},
     util::fmt_dur,
@@ -100,6 +101,7 @@ pub fn render_terminal(
     total_probes: usize,
     elapsed: Duration,
     phases: &[(String, Duration)],
+    adaptive: AdaptiveSummary,
 ) -> String {
     let mut out = String::new();
     let mut total_open = 0;
@@ -171,6 +173,17 @@ pub fn render_terminal(
         .map(|(n, d)| format!("{n} {}", fmt_dur(*d)))
         .collect();
     writeln!(out, "Phases: {}", breakdown.join(", ")).unwrap();
+    let noun = if adaptive.adaptations == 1 {
+        "adaptation"
+    } else {
+        "adaptations"
+    };
+    writeln!(
+        out,
+        "concurrency: {} → {}, {} {noun}",
+        adaptive.start, adaptive.end, adaptive.adaptations
+    )
+    .unwrap();
     out
 }
 
@@ -251,7 +264,14 @@ mod tests {
             filtered: 2,
             filtered_ports: vec![80, 81],
         };
-        let text = render_terminal(&[host], 1, 3, Duration::from_millis(100), &[]);
+        let text = render_terminal(
+            &[host],
+            1,
+            3,
+            Duration::from_millis(100),
+            &[],
+            AdaptiveSummary::fixed(1),
+        );
         assert!(text.contains("22/tcp"));
         assert!(text.contains("80/tcp"));
         assert!(text.contains("81/tcp"));
@@ -263,7 +283,41 @@ mod tests {
             filtered: 26,
             filtered_ports: (1..=26).collect(),
         };
-        let text = render_terminal(&[many], 1, 26, Duration::from_millis(100), &[]);
+        let text = render_terminal(
+            &[many],
+            1,
+            26,
+            Duration::from_millis(100),
+            &[],
+            AdaptiveSummary::fixed(1),
+        );
         assert!(!text.contains("1/tcp"));
+    }
+
+    #[test]
+    fn terminal_reports_concurrency_changes() {
+        let changed = render_terminal(
+            &[],
+            1,
+            1,
+            Duration::from_millis(100),
+            &[],
+            AdaptiveSummary {
+                start: 8,
+                end: 4,
+                adaptations: 1,
+            },
+        );
+        assert!(changed.contains("concurrency: 8 → 4, 1 adaptation"));
+
+        let fixed = render_terminal(
+            &[],
+            1,
+            1,
+            Duration::from_millis(100),
+            &[],
+            AdaptiveSummary::fixed(8),
+        );
+        assert!(fixed.contains("concurrency: 8 → 8, 0 adaptations"));
     }
 }

@@ -29,8 +29,9 @@ use std::{
 use futures::{stream, StreamExt};
 
 use crate::{
+    adaptive::SystemClock,
     output::{build_hosts, render_json, render_terminal, JSON_SCHEMA_VERSION},
-    scan::{rescan_filtered, run_pass},
+    scan::{rescan_filtered, run_pass, run_pass_adaptive, AdaptivePass},
     target::{host_alive, measure_rtt},
 };
 
@@ -129,7 +130,33 @@ pub async fn run(args: Args) -> Result<(), String> {
     });
     let mut phases: Vec<(String, Duration)> = Vec::new();
     let t0 = Instant::now();
-    let mut all = run_pass(tasks, max_conc, cfg, "scan", args.max_rate, args.json).await;
+    // --max-rate is both the existing rate limiter and the adaptive ceiling;
+    // without it, growth never exceeds the starting concurrency.
+    let min_conc = args.min_concurrency.clamp(1, max_conc);
+    let ceiling = args
+        .max_rate
+        .map_or(max_conc, |r| (r.max(1) as usize).max(min_conc));
+    let adaptive_cfg = AdaptiveConfig::new(min_conc, ceiling);
+    let (mut all, adaptive_summary) = if args.no_adapt {
+        (
+            run_pass(tasks, max_conc, cfg, "scan", args.max_rate, args.json).await,
+            AdaptiveSummary::fixed(max_conc),
+        )
+    } else {
+        run_pass_adaptive(
+            tasks,
+            max_conc,
+            cfg,
+            AdaptivePass {
+                label: "scan",
+                rate: args.max_rate,
+                quiet: args.json,
+                config: adaptive_cfg,
+                clock: SystemClock,
+            },
+        )
+        .await
+    };
     phases.push(("scan".to_string(), t0.elapsed()));
 
     // Adaptive rescan rounds. Fast scans over the internet lose packets or hit rate limits,
@@ -169,7 +196,14 @@ pub async fn run(args: Args) -> Result<(), String> {
 
     print!(
         "{}",
-        render_terminal(&out_hosts, ips.len(), total, elapsed, &phases)
+        render_terminal(
+            &out_hosts,
+            ips.len(),
+            total,
+            elapsed,
+            &phases,
+            adaptive_summary
+        )
     );
     Ok(())
 }
