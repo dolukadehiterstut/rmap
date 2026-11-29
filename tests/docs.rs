@@ -273,11 +273,11 @@ fn release_assets_pin_version_and_publish_path() {
         cargo.contains("[[bin]]"),
         "explicit rmap binary target is required"
     );
-    assert!(cargo.contains("version = \"0.3.0\""));
+    assert!(cargo.contains("version = \"0.4.0\""));
     assert!(cargo.contains("description = \"Fast async TCP and UDP"));
 
     let changelog = read("CHANGELOG.md");
-    assert!(changelog.contains("## [0.3.0]"));
+    assert!(changelog.contains("## [0.4.0]"));
 
     let release = read(".github/workflows/release.yml");
     assert!(release.contains("tags:"));
@@ -285,8 +285,9 @@ fn release_assets_pin_version_and_publish_path() {
     assert!(release.contains("cargo publish --locked"));
 
     let pkgbuild = read("packaging/aur/PKGBUILD");
-    assert!(pkgbuild.contains("pkgname=rmap-scanner"));
-    assert!(pkgbuild.contains("pkgver=0.3.0"));
+    assert!(pkgbuild.contains("pkgname=rmap-bin"));
+    assert!(pkgbuild.contains("pkgver=0.4.0"));
+    assert!(pkgbuild.contains("/usr/bin/rmap"));
 }
 
 #[test]
@@ -318,6 +319,36 @@ fn release_workflow_uses_oidc_and_checksums_without_hardcoded_tokens() {
     assert!(guide.contains("No API token is stored"));
     let aur = read("docs/aur.md");
     assert!(aur.contains("has **not** been submitted"));
+}
+
+#[test]
+fn aur_binary_package_and_srcinfo_are_consistent() {
+    let pkgbuild = read("packaging/aur/PKGBUILD");
+    let srcinfo = read("packaging/aur/.SRCINFO");
+    for phrase in [
+        "pkgname=rmap-bin",
+        "arch=('x86_64')",
+        "rmap-${pkgver}-x86_64-unknown-linux-gnu.tar.gz",
+        "releases/download/v${pkgver}",
+        "install -Dm755 rmap \"${pkgdir}/usr/bin/rmap\"",
+        "sha256sums=('SKIP')",
+    ] {
+        assert!(pkgbuild.contains(phrase), "PKGBUILD missing {phrase:?}");
+    }
+    assert!(
+        !pkgbuild.contains("cargo build"),
+        "rmap-bin must install the release binary"
+    );
+    for phrase in [
+        "pkgbase = rmap-bin",
+        "pkgver = 0.4.0",
+        "arch = x86_64",
+        "https://github.com/dolukadehiterstut/rmap/releases/download/v0.4.0/rmap-0.4.0-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256sums = SKIP",
+    ] {
+        assert!(srcinfo.contains(phrase), ".SRCINFO missing {phrase:?}");
+    }
+    assert!(read("README.md").contains("https://aur.archlinux.org/rmap-bin.git"));
 }
 
 #[test]

@@ -1,0 +1,12 @@
+pkgbase = rmap-bin
+	pkgdesc = Fast async TCP/UDP port scanner with service detection and JSON output (prebuilt binary)
+	pkgver = 0.4.0
+	pkgrel = 1
+	url = https://github.com/dolukadehiterstut/rmap
+	arch = x86_64
+	license = MIT
+	depends = gcc-libs
+	source = https://github.com/dolukadehiterstut/rmap/releases/download/v0.4.0/rmap-0.4.0-x86_64-unknown-linux-gnu.tar.gz
+	sha256sums = SKIP
+
+pkgname = rmap-bin
