@@ -1,13 +1,23 @@
 [package]
-name = "rmap"
-version = "0.2.0"
+# The `rmap` crate name is already taken on crates.io by an unrelated project.
+# Publish as `rmap-scanner` while keeping the installed command/library as `rmap`.
+name = "rmap-scanner"
+version = "0.3.0"
 edition = "2021"
-description = "Fast async TCP port scanner written in Rust"
+description = "Fast async TCP and UDP port scanner with service detection, IPv6 and JSON output"
 license = "MIT"
 readme = "README.md"
 keywords = ["port-scanner", "security", "networking", "nmap", "pentest"]
 categories = ["command-line-utilities", "network-programming"]
 repository = "https://github.com/dolukadehiterstut/rmap"
+
+[lib]
+name = "rmap"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rmap"
+path = "src/main.rs"
 
 [dependencies]
 tokio = { version = "1", features = ["full"] }
