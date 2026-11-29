@@ -20,7 +20,7 @@ pub use cli::Args;
 pub use output::{HostOut, PortOut, Report};
 pub use ports::{parse_ports, service_name};
 pub use scan::{ProbeResult, ScanConfig, State};
-pub use target::resolve;
+pub use target::{normalize, resolve, MAX_CIDR_HOSTS};
 
 use std::{
     net::IpAddr,
