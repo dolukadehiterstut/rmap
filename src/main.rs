@@ -1,22 +1,21 @@
 mod ports;
 mod probe;
+mod scan;
 mod target;
 mod util;
 
 use clap::Parser;
 use futures::{stream, StreamExt};
 use ports::service_name;
-use probe::grab_banner;
+use scan::{rescan_filtered, run_pass, ScanConfig, State};
 use serde::Serialize;
 use std::{
-    collections::{BTreeMap, HashMap},
-    io::ErrorKind,
-    net::{IpAddr, SocketAddr},
+    collections::BTreeMap,
+    net::IpAddr,
     sync::Arc,
     time::{Duration, Instant},
 };
 use target::{host_alive, measure_rtt, resolve};
-use tokio::{net::TcpStream, time::timeout};
 use util::fmt_dur;
 
 #[derive(Parser)]
@@ -66,19 +65,6 @@ struct Args {
     max_rate: Option<u64>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum State {
-    Open,
-    Closed,
-    Filtered,
-}
-
-struct Cfg {
-    dur: Duration,
-    retries: u32,
-    banner: bool,
-}
-
 #[derive(Serialize)]
 struct PortOut {
     port: u16,
@@ -102,74 +88,6 @@ struct Report {
     ports_per_host: usize,
     duration_ms: u128,
     hosts: Vec<HostOut>,
-}
-
-async fn scan_port(ip: IpAddr, port: u16, cfg: Arc<Cfg>) -> (IpAddr, u16, State, Option<String>) {
-    let addr = SocketAddr::new(ip, port);
-    for _ in 0..=cfg.retries {
-        match timeout(cfg.dur, TcpStream::connect(addr)).await {
-            Ok(Ok(mut s)) => {
-                let _ = s.set_nodelay(true);
-                let b = if cfg.banner {
-                    grab_banner(&mut s, port).await
-                } else {
-                    None
-                };
-                return (ip, port, State::Open, b);
-            }
-            // RST received: port is closed, no need to retry
-            Ok(Err(e)) if e.kind() == ErrorKind::ConnectionRefused => {
-                return (ip, port, State::Closed, None)
-            }
-            // Timeout or other error: treat as filtered and retry
-            _ => continue,
-        }
-    }
-    (ip, port, State::Filtered, None)
-}
-
-type ProbeResult = (IpAddr, u16, State, Option<String>);
-
-/// Run one scan pass over `tasks` with at most `conc` probes in flight,
-/// optionally paced to `rate` probes per second.
-async fn run_pass(
-    tasks: Vec<(IpAddr, u16)>,
-    conc: usize,
-    cfg: Arc<Cfg>,
-    label: &str,
-    rate: Option<u64>,
-    quiet: bool,
-) -> Vec<ProbeResult> {
-    let total = tasks.len();
-    let t0 = Instant::now();
-    let tstart = tokio::time::Instant::now();
-    let rate = rate.map(|r| r.max(1) as f64);
-    let mut results = Box::pin(
-        stream::iter(tasks)
-            .enumerate()
-            .then(move |(i, t)| async move {
-                if let Some(r) = rate {
-                    tokio::time::sleep_until(tstart + Duration::from_secs_f64(i as f64 / r)).await;
-                }
-                t
-            })
-            .map(move |(ip, p)| scan_port(ip, p, cfg.clone()))
-            .buffer_unordered(conc.max(1)),
-    );
-    let mut out = Vec::with_capacity(total);
-    while let Some(r) = results.next().await {
-        out.push(r);
-        if !quiet && out.len() % 2000 == 0 {
-            let done = out.len();
-            let eta = t0.elapsed().as_secs_f64() / done as f64 * (total - done) as f64;
-            eprint!(
-                "\r[{label} {done}/{total} | {} elapsed | ETA {}]   ",
-                fmt_dur(t0.elapsed()),
-                fmt_dur(Duration::from_secs_f64(eta))
-            );
-        }
-    }
-    out
 }
 
 #[derive(Default)]
@@ -272,7 +190,7 @@ async fn main() {
         );
     }
 
-    let cfg = Arc::new(Cfg {
+    let cfg = Arc::new(ScanConfig {
         dur,
         retries: args.retries,
         banner: args.banner,
@@ -290,63 +208,7 @@ async fn main() {
     } else {
         args.rescan_rounds
     };
-    let (mut r_conc, mut r_dur) = (max_conc, dur);
-    for round in 1..=rounds {
-        let retry: Vec<(IpAddr, u16)> = all
-            .iter()
-            .filter(|r| r.2 == State::Filtered)
-            .map(|r| (r.0, r.1))
-            .collect();
-        if retry.is_empty() {
-            break;
-        }
-        r_conc = (r_conc / 2).max(20);
-        r_dur = (r_dur * 3 / 2).min(Duration::from_secs(5));
-        let est = r_dur.as_secs_f64() * retry.len() as f64 / r_conc as f64;
-        if est > 600.0 {
-            if !args.json {
-                eprintln!(
-                    "\rnote: {} filtered ports, rescan would take ~{}; skipping (host may be firewalled)",
-                    retry.len(),
-                    fmt_dur(Duration::from_secs_f64(est))
-                );
-            }
-            break;
-        }
-        if !args.json {
-            eprintln!(
-                "\rrescan {round}/{rounds}: {} filtered ports, concurrency {r_conc}, timeout {:.0?}",
-                retry.len(),
-                r_dur
-            );
-        }
-        let before = retry.len();
-        let t = Instant::now();
-        let cfg_r = Arc::new(Cfg {
-            dur: r_dur,
-            retries: 0,
-            banner: args.banner,
-        });
-        let second = run_pass(retry, r_conc, cfg_r, "rescan", None, args.json).await;
-        phases.push((format!("rescan {round}"), t.elapsed()));
-        let map: HashMap<(IpAddr, u16), (State, Option<String>)> = second
-            .into_iter()
-            .map(|(ip, p, s, b)| ((ip, p), (s, b)))
-            .collect();
-        for r in all.iter_mut() {
-            if r.2 == State::Filtered {
-                if let Some((st, b)) = map.get(&(r.0, r.1)) {
-                    r.2 = *st;
-                    r.3 = b.clone();
-                }
-            }
-        }
-        let after = all.iter().filter(|r| r.2 == State::Filtered).count();
-        // Stop when a round resolves less than 1% of the remaining filtered ports
-        if after * 100 >= before * 99 {
-            break;
-        }
-    }
+    phases.extend(rescan_filtered(&mut all, max_conc, dur, rounds, args.banner, args.json).await);
     let filtered_final = all.iter().filter(|r| r.2 == State::Filtered).count();
     if !args.json && total > 0 && filtered_final * 2 > total {
         eprintln!(
@@ -462,28 +324,4 @@ async fn main() {
         .map(|(n, d)| format!("{n} {}", fmt_dur(*d)))
         .collect();
     println!("Phases: {}", breakdown.join(", "));
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn detects_open_and_closed_port() {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let open_port = listener.local_addr().unwrap().port();
-        let cfg = Arc::new(Cfg {
-            dur: Duration::from_millis(500),
-            retries: 0,
-            banner: false,
-        });
-        let ip: IpAddr = "127.0.0.1".parse().unwrap();
-
-        let (_, _, state, _) = scan_port(ip, open_port, cfg.clone()).await;
-        assert!(state == State::Open);
-
-        drop(listener);
-        let (_, _, state, _) = scan_port(ip, open_port, cfg).await;
-        assert!(state == State::Closed);
-    }
 }
