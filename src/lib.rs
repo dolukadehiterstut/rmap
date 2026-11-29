@@ -197,7 +197,7 @@ pub async fn run(args: Args) -> Result<(), String> {
         );
     }
 
-    let out_hosts = build_hosts(&ips, all, args.ping);
+    let out_hosts = build_hosts(&ips, all, args.ping, args.udp);
     if !args.json {
         eprint!("\r{:<30}\r", "");
     }

@@ -29,6 +29,11 @@ pub struct HostOut {
     pub closed: usize,
     pub filtered: usize,
     pub filtered_ports: Vec<u16>,
+    /// Scan protocol for this host: `"tcp"` or `"udp"`.
+    pub proto: &'static str,
+    /// UDP ports that stayed silent: open or filtered, which UDP cannot tell apart.
+    pub open_filtered: usize,
+    pub open_filtered_ports: Vec<u16>,
 }
 
 /// Version of the JSON document contract documented in `docs/json-schema.md`.
@@ -49,11 +54,20 @@ struct HostAcc {
     closed: usize,
     filtered: usize,
     filtered_ports: Vec<u16>,
+    open_filtered: usize,
+    open_filtered_ports: Vec<u16>,
 }
 
 /// Aggregate probe results per host. Hosts with nothing to report are skipped
-/// unless host discovery explicitly asked to keep them.
-pub fn build_hosts(ips: &[IpAddr], results: Vec<ProbeResult>, keep_empty: bool) -> Vec<HostOut> {
+/// unless host discovery explicitly asked to keep them. A UDP host with only
+/// `open|filtered` ports is kept: silence is the useful result for UDP.
+pub fn build_hosts(
+    ips: &[IpAddr],
+    results: Vec<ProbeResult>,
+    keep_empty: bool,
+    udp: bool,
+) -> Vec<HostOut> {
+    let proto = if udp { "udp" } else { "tcp" };
     let mut hosts: BTreeMap<IpAddr, HostAcc> =
         ips.iter().map(|&ip| (ip, HostAcc::default())).collect();
     for (ip, port, state, banner) in results {
@@ -73,9 +87,13 @@ pub fn build_hosts(ips: &[IpAddr], results: Vec<ProbeResult>, keep_empty: bool) 
                 });
             }
             State::Closed => acc.closed += 1,
-            State::Filtered | State::OpenFiltered => {
+            State::Filtered => {
                 acc.filtered += 1;
                 acc.filtered_ports.push(port);
+            }
+            State::OpenFiltered => {
+                acc.open_filtered += 1;
+                acc.open_filtered_ports.push(port);
             }
         }
     }
@@ -84,8 +102,10 @@ pub fn build_hosts(ips: &[IpAddr], results: Vec<ProbeResult>, keep_empty: bool) 
     for (ip, mut acc) in hosts {
         acc.open.sort_by_key(|p| p.port);
         acc.filtered_ports.sort_unstable();
-        // Without --ping, skip hosts with nothing to report to keep output short
-        if !keep_empty && acc.open.is_empty() && acc.closed == 0 {
+        acc.open_filtered_ports.sort_unstable();
+        // Without --ping, skip hosts with nothing to report to keep output short.
+        // UDP silence is a reportable result even when nothing else was found.
+        if !keep_empty && acc.open.is_empty() && acc.closed == 0 && acc.open_filtered == 0 {
             continue;
         }
         out_hosts.push(HostOut {
@@ -94,6 +114,9 @@ pub fn build_hosts(ips: &[IpAddr], results: Vec<ProbeResult>, keep_empty: bool) 
             closed: acc.closed,
             filtered: acc.filtered,
             filtered_ports: acc.filtered_ports,
+            proto,
+            open_filtered: acc.open_filtered,
+            open_filtered_ports: acc.open_filtered_ports,
         });
     }
     out_hosts
@@ -115,14 +138,19 @@ pub fn render_terminal(
 ) -> String {
     let mut out = String::new();
     let mut total_open = 0;
+    // Keep the historical spacing for TCP; `open|filtered` needs a wider column.
+    let state_width = if out_hosts.iter().any(|h| h.open_filtered > 0) {
+        14
+    } else {
+        10
+    };
 
     for h in out_hosts {
-        writeln!(
-            out,
-            "\nHost: {}  ({} closed, {} filtered)",
-            h.ip, h.closed, h.filtered
-        )
-        .unwrap();
+        let mut counts = format!("{} closed, {} filtered", h.closed, h.filtered);
+        if h.open_filtered > 0 {
+            counts.push_str(&format!(", {} open|filtered", h.open_filtered));
+        }
+        writeln!(out, "\nHost: {}  ({counts})", h.ip).unwrap();
         let mut rows: Vec<(u16, &str, String, &str)> = h
             .open
             .iter()
@@ -141,6 +169,13 @@ pub fn render_terminal(
                     .map(|&p| (p, "filtered", service_name(p).to_string(), "")),
             );
         }
+        if h.open_filtered <= 25 {
+            rows.extend(
+                h.open_filtered_ports
+                    .iter()
+                    .map(|&p| (p, "open|filtered", service_name(p).to_string(), "")),
+            );
+        }
         rows.sort_by_key(|r| r.0);
         if rows.is_empty() {
             writeln!(out, "  no open ports").unwrap();
@@ -148,8 +183,11 @@ pub fn render_terminal(
         }
         writeln!(
             out,
-            "  {:<10}{:<10}{:<16}BANNER",
-            "PORT", "STATE", "SERVICE"
+            "  {:<10}{:<w$}{:<16}BANNER",
+            "PORT",
+            "STATE",
+            "SERVICE",
+            w = state_width
         )
         .unwrap();
         for (port, state, service, banner) in rows {
@@ -158,11 +196,12 @@ pub fn render_terminal(
             }
             writeln!(
                 out,
-                "  {:<10}{:<10}{:<16}{}",
-                format!("{port}/tcp"),
+                "  {:<10}{:<w$}{:<16}{}",
+                format!("{port}/{}", h.proto),
                 state,
                 service,
-                banner
+                banner,
+                w = state_width
             )
             .unwrap();
         }
@@ -216,6 +255,7 @@ mod tests {
                 result("127.0.0.1", 81, State::Filtered),
             ],
             false,
+            false,
         );
 
         assert_eq!(hosts.len(), 1);
@@ -241,6 +281,7 @@ mod tests {
                 Some("SSH-2.0-OpenSSH_9.6".into()),
             )],
             false,
+            false,
         );
 
         let port = &hosts[0].open[0];
@@ -252,7 +293,12 @@ mod tests {
     #[test]
     fn build_hosts_falls_back_to_port_label() {
         let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
-        let hosts = build_hosts(&ips, vec![result("127.0.0.1", 3306, State::Open)], false);
+        let hosts = build_hosts(
+            &ips,
+            vec![result("127.0.0.1", 3306, State::Open)],
+            false,
+            false,
+        );
 
         let port = &hosts[0].open[0];
         assert_eq!(port.service, "mysql");
@@ -275,6 +321,9 @@ mod tests {
             closed: 0,
             filtered: 0,
             filtered_ports: Vec::new(),
+            proto: "tcp",
+            open_filtered: 0,
+            open_filtered_ports: Vec::new(),
         };
         let text = render_terminal(
             &[host],
@@ -288,10 +337,75 @@ mod tests {
     }
 
     #[test]
+    fn build_hosts_separates_udp_silence_from_tcp_filtered() {
+        let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
+        let hosts = build_hosts(
+            &ips,
+            vec![
+                result("127.0.0.1", 53, State::Open),
+                result("127.0.0.1", 123, State::OpenFiltered),
+                result("127.0.0.1", 161, State::OpenFiltered),
+                result("127.0.0.1", 81, State::Filtered),
+            ],
+            false,
+            true,
+        );
+
+        let host = &hosts[0];
+        assert_eq!(host.proto, "udp");
+        assert_eq!(host.open_filtered, 2);
+        assert_eq!(host.open_filtered_ports, vec![123, 161]);
+        assert_eq!(host.filtered, 1);
+        assert_eq!(host.filtered_ports, vec![81]);
+
+        let only_silent = build_hosts(
+            &ips,
+            vec![result("127.0.0.1", 123, State::OpenFiltered)],
+            false,
+            true,
+        );
+        assert_eq!(only_silent.len(), 1, "UDP silence must be reported");
+    }
+
+    #[test]
+    fn terminal_renders_udp_rows_and_open_filtered_state() {
+        let host = HostOut {
+            ip: "127.0.0.1".into(),
+            open: vec![PortOut {
+                port: 53,
+                state: "open",
+                service: "dns".into(),
+                version: None,
+                confidence: Some("low"),
+                banner: None,
+            }],
+            closed: 1,
+            filtered: 0,
+            filtered_ports: Vec::new(),
+            proto: "udp",
+            open_filtered: 1,
+            open_filtered_ports: vec![123],
+        };
+        let text = render_terminal(
+            &[host],
+            1,
+            3,
+            Duration::from_millis(100),
+            &[],
+            AdaptiveSummary::fixed(1),
+        );
+        assert!(text.contains("53/udp"), "{text}");
+        assert!(text.contains("123/udp"), "{text}");
+        assert!(text.contains("open|filtered"), "{text}");
+        assert!(text.contains("1 open|filtered"), "{text}");
+        assert!(!text.contains("53/tcp"), "{text}");
+    }
+
+    #[test]
     fn empty_hosts_are_kept_only_when_requested() {
         let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
-        assert!(build_hosts(&ips, Vec::new(), false).is_empty());
-        assert_eq!(build_hosts(&ips, Vec::new(), true).len(), 1);
+        assert!(build_hosts(&ips, Vec::new(), false, false).is_empty());
+        assert_eq!(build_hosts(&ips, Vec::new(), true, false).len(), 1);
     }
 
     #[test]
@@ -332,6 +446,9 @@ mod tests {
             closed: 0,
             filtered: 2,
             filtered_ports: vec![80, 81],
+            proto: "tcp",
+            open_filtered: 0,
+            open_filtered_ports: Vec::new(),
         };
         let text = render_terminal(
             &[host],
@@ -351,6 +468,9 @@ mod tests {
             closed: 0,
             filtered: 26,
             filtered_ports: (1..=26).collect(),
+            proto: "tcp",
+            open_filtered: 0,
+            open_filtered_ports: Vec::new(),
         };
         let text = render_terminal(
             &[many],
