@@ -35,6 +35,7 @@ use crate::{
     output::{build_hosts, render_json, render_terminal, JSON_SCHEMA_VERSION},
     scan::{rescan_filtered, run_pass, run_pass_adaptive, AdaptivePass},
     target::{host_alive, measure_rtt},
+    udp::run_udp_pass,
 };
 
 /// Run a scan described by parsed CLI arguments.
@@ -140,7 +141,12 @@ pub async fn run(args: Args) -> Result<(), String> {
         .max_rate
         .map_or(max_conc, |r| (r.max(1) as usize).max(min_conc));
     let adaptive_cfg = AdaptiveConfig::new(min_conc, ceiling);
-    let (mut all, adaptive_summary) = if args.no_adapt {
+    let (mut all, adaptive_summary) = if args.udp {
+        (
+            run_udp_pass(tasks, max_conc, dur, args.max_rate, "scan", args.json).await,
+            AdaptiveSummary::fixed(max_conc),
+        )
+    } else if args.no_adapt {
         (
             run_pass(tasks, max_conc, cfg, "scan", args.max_rate, args.json).await,
             AdaptiveSummary::fixed(max_conc),
@@ -165,7 +171,9 @@ pub async fn run(args: Args) -> Result<(), String> {
     // Adaptive rescan rounds. Fast scans over the internet lose packets or hit rate limits,
     // which makes open/closed ports look "filtered". Each round retries only the filtered
     // ports with lower concurrency and a longer timeout, and stops once it stops helping.
-    let rounds = if args.no_rescan {
+    // UDP silence is open|filtered, not a lost TCP probe, so there is nothing
+    // meaningful to rescan with the TCP engine.
+    let rounds = if args.no_rescan || args.udp {
         0
     } else {
         args.rescan_rounds

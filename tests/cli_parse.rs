@@ -171,6 +171,7 @@ fn help_lists_every_existing_flag() {
         "--service",
         "--ping",
         "--json",
+        "--udp",
         "--no-shuffle",
         "--no-rescan",
         "--rescan-rounds",

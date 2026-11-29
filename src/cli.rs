@@ -44,6 +44,9 @@ pub struct Args {
     /// Output results as JSON
     #[arg(long)]
     pub json: bool,
+    /// Scan UDP ports instead of TCP
+    #[arg(long)]
+    pub udp: bool,
     /// Disable randomized scan order
     #[arg(long)]
     pub no_shuffle: bool,
