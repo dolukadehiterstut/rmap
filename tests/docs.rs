@@ -65,6 +65,13 @@ fn readme_documents_udp_scanning() {
 }
 
 #[test]
+fn ci_triggers_on_main_not_master() {
+    let ci = read(".github/workflows/ci.yml");
+    assert!(ci.contains("branches: [main]"));
+    assert!(!ci.contains("branches: [master]"));
+}
+
+#[test]
 fn ci_runs_all_required_checks() {
     let ci = read(".github/workflows/ci.yml");
     for command in [
