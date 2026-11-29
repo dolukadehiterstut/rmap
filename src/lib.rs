@@ -41,7 +41,7 @@ pub async fn run(args: Args) -> Result<(), String> {
     let max_conc = util::effective_concurrency(args.concurrency);
 
     // Port selection: --all > --top > -p > default (top 1000, like nmap)
-    let ports = ports::select_ports(args.all, args.top, args.ports.as_deref(), args.json)?;
+    let ports = ports::select_ports(args.all, args.top, args.ports.as_deref())?;
 
     // Resolve targets
     let mut ips: Vec<IpAddr> = Vec::new();

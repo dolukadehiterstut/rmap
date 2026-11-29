@@ -1,14 +1,31 @@
 //! Port selection: explicit specs, the built-in top list and nmap's frequency
 //! table when it is available.
 
-use std::collections::HashSet;
+use std::{collections::HashSet, sync::OnceLock};
 
-/// Most commonly used ports (roughly ordered by frequency)
-const TOP_PORTS: [u16; 50] = [
-    80, 443, 22, 21, 25, 53, 110, 111, 135, 139, 143, 445, 993, 995, 1723, 3306, 3389, 5900, 8080,
-    8443, 23, 8000, 8888, 5432, 6379, 27017, 9200, 11211, 5000, 3000, 1433, 1521, 2049, 5060, 5985,
-    5984, 6443, 9000, 9090, 10000, 8081, 8008, 49152, 161, 389, 636, 873, 2375, 2376, 4444,
-];
+/// Embedded frequency list; see `data/top-ports.txt` for its source and license.
+const TOP_PORTS_DATA: &str = include_str!("../data/top-ports.txt");
+
+/// Parse the embedded list once, ignoring comments and blank lines.
+fn embedded_ports() -> &'static [u16] {
+    static PORTS: OnceLock<Vec<u16>> = OnceLock::new();
+    PORTS.get_or_init(|| {
+        let mut out = Vec::new();
+        let mut seen = HashSet::new();
+        for line in TOP_PORTS_DATA.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if let Ok(port) = line.parse::<u16>() {
+                if seen.insert(port) {
+                    out.push(port);
+                }
+            }
+        }
+        out
+    })
+}
 
 /// Parse `"80"`, `"20-100"` or `"22,80,443,8000-8100"` into a sorted, deduplicated
 /// list of ports.
@@ -33,87 +50,31 @@ pub fn parse_ports(s: &str) -> Result<Vec<u16>, String> {
     Ok(out)
 }
 
-/// Exact "top N" ports from nmap's own frequency table, if nmap is installed.
-fn load_nmap_top(n: usize) -> Option<Vec<u16>> {
-    let text = [
-        "/usr/share/nmap/nmap-services",
-        "/usr/local/share/nmap/nmap-services",
-        "/opt/homebrew/share/nmap/nmap-services",
-        r"C:\Program Files (x86)\Nmap\nmap-services",
-        r"C:\Program Files\Nmap\nmap-services",
-    ]
-    .iter()
-    .find_map(|p| std::fs::read_to_string(p).ok())?;
-
-    let mut v: Vec<(f64, u16)> = Vec::new();
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let mut it = line.split_whitespace();
-        let _name = it.next();
-        let (Some(pp), Some(fr)) = (it.next(), it.next()) else {
-            continue;
-        };
-        let Some((port, proto)) = pp.split_once('/') else {
-            continue;
-        };
-        if proto != "tcp" {
-            continue;
-        }
-        let (Ok(port), Ok(freq)) = (port.parse::<u16>(), fr.parse::<f64>()) else {
-            continue;
-        };
-        v.push((freq, port));
-    }
-    v.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    let mut seen = HashSet::new();
-    let ports: Vec<u16> = v
-        .into_iter()
-        .filter(|(_, p)| seen.insert(*p))
-        .map(|(_, p)| p)
-        .take(n)
-        .collect();
-    if ports.is_empty() {
-        None
-    } else {
-        Some(ports)
-    }
-}
-
-/// Fallback approximation: well-known hot ports first, then the lowest port numbers.
-fn builtin_top(n: usize) -> Vec<u16> {
-    let mut out: Vec<u16> = TOP_PORTS.to_vec();
-    let mut p: u32 = 1;
-    while out.len() < n && p <= 65535 {
-        let port = p as u16;
-        if !out.contains(&port) {
-            out.push(port);
-        }
-        p += 1;
-    }
-    out.truncate(n);
-    out
-}
-
 fn clamp_top(n: usize) -> usize {
     n.clamp(1, 65535)
 }
 
-/// The N most common TCP ports, clamped to the valid port range.
-pub fn top_ports(n: usize, quiet: bool) -> Vec<u16> {
+/// The N most common TCP ports from the embedded list. If N is larger than the
+/// list, the remaining slots are filled with the lowest unused port numbers so
+/// that `--top N` always means N ports.
+pub fn top_ports(n: usize) -> Vec<u16> {
     let n = clamp_top(n);
-    if let Some(v) = load_nmap_top(n) {
-        return v;
+    let embedded = embedded_ports();
+    if n <= embedded.len() {
+        return embedded[..n].to_vec();
     }
-    if !quiet {
-        eprintln!(
-            "note: nmap-services not found, using a built-in approximation of the top {n} ports \
-             (install nmap to use its exact list)"
-        );
+
+    let mut out = embedded.to_vec();
+    let mut seen: HashSet<u16> = out.iter().copied().collect();
+    let mut port: u32 = 1;
+    while out.len() < n && port <= 65535 {
+        let candidate = port as u16;
+        if seen.insert(candidate) {
+            out.push(candidate);
+        }
+        port += 1;
     }
-    builtin_top(n)
+    out
 }
 
 /// Select ports with the historical precedence: `--all` > `--top` > `--ports` >
@@ -122,16 +83,15 @@ pub fn select_ports(
     all: bool,
     top: Option<usize>,
     ports: Option<&str>,
-    quiet: bool,
 ) -> Result<Vec<u16>, String> {
     if all {
         Ok((1..=65535u16).collect())
     } else if let Some(n) = top {
-        Ok(top_ports(n, quiet))
+        Ok(top_ports(n))
     } else if let Some(spec) = ports {
         parse_ports(spec)
     } else {
-        Ok(top_ports(1000, quiet))
+        Ok(top_ports(1000))
     }
 }
 
@@ -216,41 +176,52 @@ mod tests {
     }
 
     #[test]
-    fn builtin_top_has_requested_size_and_no_duplicates() {
-        let v = builtin_top(1000);
-        assert_eq!(v.len(), 1000);
-        let mut d = v.clone();
-        d.sort_unstable();
-        d.dedup();
-        assert_eq!(d.len(), 1000);
+    fn embedded_list_is_valid_and_unique() {
+        let ports = embedded_ports();
+        assert!(ports.len() >= 1000);
+        assert!(ports.iter().all(|p| *p >= 1));
+        let mut sorted = ports.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted.len(), ports.len());
+    }
+
+    #[test]
+    fn top_ports_returns_requested_count() {
+        for n in [1, 1000, 1001, 65535, 70000] {
+            assert_eq!(top_ports(n).len(), n.min(65535));
+        }
+    }
+
+    #[test]
+    fn top_ports_fills_beyond_the_embedded_list() {
+        let all = top_ports(65535);
+        let mut sorted = all.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted, (1..=65535u16).collect::<Vec<_>>());
     }
 
     #[test]
     fn top_ports_clamps_to_valid_range() {
         assert_eq!(clamp_top(0), 1);
         assert_eq!(clamp_top(70000), 65535);
-        assert_eq!(top_ports(0, true).len(), 1);
+        assert_eq!(top_ports(0).len(), 1);
     }
 
     #[test]
     fn select_ports_keeps_historical_precedence() {
+        assert_eq!(select_ports(true, Some(2), Some("1")).unwrap().len(), 65535);
+        assert_eq!(select_ports(false, Some(2), Some("1")).unwrap().len(), 2);
         assert_eq!(
-            select_ports(true, Some(2), Some("1"), true).unwrap().len(),
-            65535
-        );
-        assert_eq!(
-            select_ports(false, Some(2), Some("1"), true).unwrap().len(),
-            2
-        );
-        assert_eq!(
-            select_ports(false, None, Some("22,80"), true).unwrap(),
+            select_ports(false, None, Some("22,80")).unwrap(),
             vec![22, 80]
         );
-        assert_eq!(select_ports(false, None, None, true).unwrap().len(), 1000);
+        assert_eq!(select_ports(false, None, None).unwrap().len(), 1000);
     }
 
     #[test]
     fn select_ports_propagates_parse_errors() {
-        assert!(select_ports(false, None, Some("nope"), true).is_err());
+        assert!(select_ports(false, None, Some("nope")).is_err());
     }
 }

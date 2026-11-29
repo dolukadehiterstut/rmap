@@ -11,7 +11,7 @@ pub struct Args {
     /// Ports: "80", "20-100" or "22,80,443,8000-8100" (default: the 1000 most common ports, like nmap)
     #[arg(short, long)]
     pub ports: Option<String>,
-    /// Scan the N most common ports (default 1000; uses nmap's frequency data when installed)
+    /// Scan the N most common ports (default 1000; embedded frequency list)
     #[arg(long)]
     pub top: Option<usize>,
     /// Scan all 65535 ports
