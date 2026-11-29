@@ -5,6 +5,14 @@ use std::time::Duration;
 
 use rand::seq::SliceRandom;
 
+/// IPv6 scans reach many unresponsive addresses, so keep a modest in-flight
+/// ceiling even when the user asks for a larger IPv4-style concurrency.
+pub const IPV6_CONCURRENCY: usize = 64;
+
+pub fn ipv6_concurrency(requested: usize) -> usize {
+    requested.clamp(1, IPV6_CONCURRENCY)
+}
+
 /// Format a duration the way the terminal report does.
 pub fn fmt_dur(d: Duration) -> String {
     let s = d.as_secs_f64();
@@ -50,6 +58,13 @@ mod tests {
     #[test]
     fn concurrency_is_never_zero() {
         assert!(effective_concurrency(0) >= 1);
+    }
+
+    #[test]
+    fn ipv6_concurrency_is_capped_but_never_zero() {
+        assert_eq!(ipv6_concurrency(500), IPV6_CONCURRENCY);
+        assert_eq!(ipv6_concurrency(8), 8);
+        assert_eq!(ipv6_concurrency(0), 1);
     }
 
     #[test]

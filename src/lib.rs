@@ -63,6 +63,12 @@ pub async fn run(args: Args) -> Result<(), String> {
     if ips.is_empty() {
         return Err("no hosts to scan".to_string());
     }
+    // IPv6 paths are less forgiving of bursts than IPv4 loopback/LAN scans.
+    let max_conc = if ips.iter().any(IpAddr::is_ipv6) {
+        util::ipv6_concurrency(max_conc)
+    } else {
+        max_conc
+    };
 
     let start = Instant::now();
     let dur = match args.timeout_ms {
