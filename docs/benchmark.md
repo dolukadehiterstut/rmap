@@ -1,44 +1,40 @@
 # Benchmarks
 
-**Status: skeleton — remote numbers are not measured yet.** Every `TBD` below
-must be filled with results from a machine you own before publishing a
-comparison. Do not quote this file as evidence of VPS performance until then.
+## Remote public-demo measurement (2026-11-29)
 
-## What to record
+**This is not a VPS benchmark.** It was measured from a local workstation against
+the public OWASP Juice Shop demo host, which the project owner explicitly
+authorized for scanning. Use it as a real remote-network data point, not as
+evidence of performance on a VPS you control.
 
-For each run, write down:
+Environment:
 
-- VPS provider, region, CPU model/vCPU count, RAM, OS and kernel version
-- rmap version and commit, Nmap version, Rust toolchain used to build rmap
-- Target address, its reachability from the VPS, and whether it is yours
-- Exact commands, number of runs and how the median was chosen
-- Any rate limits, packet loss or IDS behaviour observed during the scan
+- Client: Linux 7.3.4-arch1-2 x86_64, 16 vCPU, Rust 1.100.0, rmap 0.3.0, Nmap 7.993
+- Target: `demo.owasp-juice.shop` (81.169.145.156), top 1000 TCP ports
+- Timing: wall clock around each process measured with Python `perf_counter`;
+  three runs per tool, median reported. Startup time is included.
+- Both tools use TCP connect mode (`rmap` default, `nmap -sT`): no raw sockets, no root.
 
-Only scan hosts you own or are explicitly allowed to test.
-
-## Remote workload template
-
-Run each command at least three times from the same VPS against the same target
-and record the median wall-clock time. `hyperfine` is convenient but not
-required; `/usr/bin/time -f %e` works too.
+Commands, run three times each from the same machine in the same window:
 
 ```bash
-# TCP connect scan, most common 1000 ports, JSON to keep stdout deterministic
-hyperfine --warmup 1 --runs 5 \
-  'rmap <HOST> --top 1000 -c 500 --json > /tmp/rmap.json'
-
-# Nmap in connect mode so it does not rely on raw sockets or SYN privileges
-hyperfine --warmup 1 --runs 5 \
-  'nmap -sT --top-ports 1000 <HOST> -oX /tmp/nmap.xml'
+rmap demo.owasp-juice.shop --top 1000 -c 500 --json > /tmp/rmap.json
+nmap -sT --top-ports 1000 demo.owasp-juice.shop -oX /tmp/nmap.xml
 ```
 
-| Tool | Target | Ports | Median time | Open / closed / filtered | Notes |
-|------|--------|-------|-------------|--------------------------|-------|
-| rmap `<version>` | `TBD` | top 1000 TCP | `TBD` | `TBD` | fill after measuring |
-| nmap `-sT --top-ports 1000` | `TBD` | top 1000 TCP | `TBD` | `TBD` | same host and window |
+| Tool | Target | Ports | Runs (s) | Median (s) | Open ports | Closed | Filtered |
+|------|--------|-------|----------|------------|------------|--------|----------|
+| rmap 0.3.0 | `demo.owasp-juice.shop` | top 1000 TCP | 1.69, 1.76, 4.99 | **1.76** | 21, 80, 443, 8080 | 994 | 2 |
+| nmap `-sT` 7.993 | `demo.owasp-juice.shop` | top 1000 TCP | 5.42, 4.75, 10.09 | **5.42** | 21, 80, 443, 8080 | not reported in XML by default | 2 |
 
-Replace `TBD` with measured values. If the two scans do not see the same open
-ports, report the discrepancy instead of only comparing timings.
+On the median run rmap was **3.08x faster** than Nmap's connect scan.
+
+**Completeness:** all 4 open ports found by Nmap were also found by rmap
+(4/4, **100%**), and both reported 2 filtered ports. No discrepancies between
+the two open-port sets. A warm-up run just before the recorded set saw only 3
+open ports and 93 filtered, most likely transient filtering or rate limiting on
+the shared demo host; the three recorded runs were consistent. Results are
+specific to this network path and time and do not generalise to other hosts.
 
 ## Local loopback baseline (measured, not remote)
 

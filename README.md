@@ -200,10 +200,18 @@ and recovers after clean windows, bounded by `--min-concurrency` and `--max-rate
 
 ## Benchmarks
 
-The numbers below are a **local loopback baseline only**, not a remote-network benchmark.
-[docs/benchmark.md](docs/benchmark.md) contains the VPS measurement
-template; its remote rows are intentionally left as `TBD` until you run the
-commands on your own host.
+A **remote measurement against the public OWASP Juice Shop demo host** is in
+[docs/benchmark.md](docs/benchmark.md). It is **not a VPS benchmark**. Top 1000
+TCP ports, median of three runs:
+
+| Tool | Target | Median time | Open ports |
+|------|--------|-------------|------------|
+| rmap 0.3.0 | demo.owasp-juice.shop | 1.76 s | 21, 80, 443, 8080 |
+| nmap `-sT` 7.993 | demo.owasp-juice.shop | 5.42 s | same 4 ports |
+
+Both agreed on all 4 open ports (100% completeness) and on 2 filtered ports.
+The numbers below are a **local loopback baseline only** and do not measure
+remote networks.
 
 | Tool | Target | Ports | Median time | Result |
 |------|--------|-------|-------------|--------|

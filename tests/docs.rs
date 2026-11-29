@@ -90,17 +90,22 @@ fn readme_has_requirements_and_limitations() {
 }
 
 #[test]
-fn benchmark_doc_is_an_honest_skeleton() {
+fn benchmark_doc_reports_real_measurements() {
     let readme = read("README.md");
     assert!(readme.contains("docs/benchmark.md"));
     assert!(readme.contains("local loopback baseline"));
-    assert!(readme.contains("not a remote-network benchmark"));
+    assert!(readme.contains("not a VPS benchmark"));
+    assert!(readme.contains("1.76 s"));
+    assert!(!readme.contains("TBD"), "README still has benchmark TBDs");
 
     let bench = read("docs/benchmark.md");
-    assert!(bench.contains("remote numbers are not measured yet"));
-    assert!(bench.contains("`TBD`"));
+    assert!(bench.contains("not a VPS benchmark"));
+    assert!(bench.contains("demo.owasp-juice.shop"));
+    assert!(bench.contains("100%"));
+    assert!(bench.contains("1.76") && bench.contains("5.42"));
     assert!(bench.contains("Local loopback baseline"));
     assert!(bench.contains("0.059 s"));
+    assert!(!bench.contains("TBD"), "benchmark doc still has TBDs");
 }
 
 #[test]
