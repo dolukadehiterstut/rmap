@@ -360,6 +360,29 @@ binaries; the full output is committed at
 `cargo publish --dry-run --locked` and `cargo +1.85.0 build --release --locked`
 also passed locally.
 
+### GitHub Actions proof
+
+The **same** commands and test suite also passed on GitHub Actions for commit
+[`e48b92b`](https://github.com/dolukadehiterstut/rmap/commit/e48b92b):
+
+- [Run 46321705475](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475)
+  — `completed` / `success` (2026-11-29).
+- [fmt, clippy, test, release build](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475/job/141531080096)
+  — success: **161 passed, 0 failed** across 12 test binaries, the same count as
+  locally. This includes all three UDP accuracy tests:
+  `open_udp_service_is_reported_open`, `closed_udp_port_is_reported_closed` and
+  `firewall_dropped_udp_packets_are_reported_open_filtered` (no skip).
+- [Rust 1.85.0 (MSRV) build](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475/job/141531080160)
+  — success.
+- [cargo audit](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475/job/141531080127)
+  and [cargo deny check](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475/job/141531079890)
+  — both success.
+
+The workflow runs `cargo fmt --all -- --check`, `cargo clippy --all-targets --
+-D warnings`, `cargo test --all-targets`, `cargo build --release`,
+`cargo package --list` and `cargo publish --dry-run --locked`.
+CI never scans a public target. It only builds and tests local fixtures.
+
 ## Roadmap
 
 - [x] UDP scanning
