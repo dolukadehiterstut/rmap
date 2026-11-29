@@ -1,0 +1,36 @@
+//! Guardrails for the documentation contracts in the task checklist.
+
+use std::path::Path;
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path))
+        .unwrap_or_else(|e| panic!("cannot read {path}: {e}"))
+}
+
+#[test]
+fn readme_first_ten_lines_cover_purpose_install_and_real_output() {
+    let readme = read("README.md");
+    let first_ten: Vec<&str> = readme.lines().take(10).collect();
+    let head = first_ten.join("\n");
+
+    assert!(head.contains("Fast async TCP port scanner"));
+    assert!(head.contains("cargo install --git"));
+    assert!(head.contains("scanme.nmap.org"));
+    assert!(head.contains("80/tcp"));
+}
+
+#[test]
+fn legal_notice_and_security_link_are_preserved() {
+    let readme = read("README.md");
+    assert!(readme.contains("**Legal notice:**"));
+    assert!(readme.contains("[SECURITY.md](SECURITY.md)"));
+    assert!(!readme.contains("SECURITY.MD"));
+}
+
+#[test]
+fn json_schema_doc_matches_the_current_version() {
+    let doc = read("docs/json-schema.md");
+    assert!(doc.contains("\"schema_version\": \"1\""));
+    assert!(doc.contains("hosts_scanned"));
+    assert!(doc.contains("filtered_ports"));
+}

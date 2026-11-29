@@ -1,12 +1,14 @@
 # rmap
+[![CI](https://github.com/dolukadehiterstut/rmap/actions/workflows/ci.yml/badge.svg)](https://github.com/dolukadehiterstut/rmap/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[![CI](https://github.com/dolukadehiterstut/rmap/actions/workflows/ci.yml/badge.svg)](https://github.com/dolukadehiterstut/rmap/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Rust](https://img.shields.io/badge/rust-stable-orange.svg)
+Fast async TCP port scanner: it finds open ports and services on hosts you own, with a small auditable codebase instead of nmap's full stack.
+Install with one command: `cargo install --git https://github.com/dolukadehiterstut/rmap`
 
-A fast, asynchronous TCP port scanner written in Rust, inspired by [nmap](https://nmap.org).
-Built on `tokio` for high-concurrency connect scanning, with CIDR support, host discovery,
-banner grabbing and JSON output.
+```console
+$ rmap scanme.nmap.org --top 3 -b
+Host: 45.33.32.156  (2 closed, 0 filtered)
+  80/tcp    open      http            Server: Apache/2.4.7 (Ubuntu)
+```
 
 > **Legal notice:** use `rmap` only on systems you own or are explicitly authorized to test.
 > See [SECURITY.md](SECURITY.md).
