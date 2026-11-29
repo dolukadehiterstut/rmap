@@ -1,7 +1,8 @@
+mod util;
+
 use clap::Parser;
 use futures::{stream, StreamExt};
 use ipnet::IpNet;
-use rand::seq::SliceRandom;
 use serde::Serialize;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -15,6 +16,7 @@ use tokio::{
     net::{lookup_host, TcpStream},
     time::timeout,
 };
+use util::fmt_dur;
 
 /// Most commonly used ports (roughly ordered by frequency)
 const TOP_PORTS: [u16; 50] = [
@@ -346,15 +348,6 @@ async fn scan_port(ip: IpAddr, port: u16, cfg: Arc<Cfg>) -> (IpAddr, u16, State,
 
 type ProbeResult = (IpAddr, u16, State, Option<String>);
 
-fn fmt_dur(d: Duration) -> String {
-    let s = d.as_secs_f64();
-    if s >= 60.0 {
-        format!("{}m {:02}s", (s / 60.0) as u64, (s % 60.0) as u64)
-    } else {
-        format!("{s:.1}s")
-    }
-}
-
 /// Run one scan pass over `tasks` with at most `conc` probes in flight,
 /// optionally paced to `rate` probes per second.
 async fn run_pass(
@@ -410,14 +403,7 @@ async fn main() {
     let args = Args::parse();
 
     // Raise the file-descriptor limit (required for high concurrency)
-    #[allow(unused_mut)]
-    let mut max_conc = args.concurrency.max(1);
-    #[cfg(unix)]
-    {
-        if let Ok(limit) = rlimit::increase_nofile_limit(1 << 16) {
-            max_conc = max_conc.min((limit as usize).saturating_sub(64).max(1));
-        }
-    }
+    let max_conc = util::effective_concurrency(args.concurrency);
 
     // Port selection: --all > --top > -p > default (top 1000, like nmap)
     let ports: Vec<u16> = if args.all {
@@ -497,7 +483,7 @@ async fn main() {
         }
     }
     if !args.no_shuffle {
-        tasks.shuffle(&mut rand::thread_rng());
+        util::shuffle(&mut tasks);
     }
     let total = tasks.len();
 
