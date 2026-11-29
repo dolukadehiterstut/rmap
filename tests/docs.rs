@@ -13,10 +13,14 @@ fn readme_first_ten_lines_cover_purpose_install_and_real_output() {
     let first_ten: Vec<&str> = readme.lines().take(10).collect();
     let head = first_ten.join("\n");
 
-    assert!(head.contains("Fast async TCP port scanner"));
-    assert!(head.contains("cargo install --git"));
+    assert!(head.contains("Fast async TCP/UDP port scanner"));
+    assert!(head.contains("cargo install rmap-scanner"));
     assert!(head.contains("scanme.nmap.org"));
     assert!(head.contains("80/tcp"));
+
+    let readme = read("README.md");
+    assert!(readme.contains("The crates.io package is `rmap-scanner`"));
+    assert!(readme.contains("cargo install --git"));
 }
 
 #[test]

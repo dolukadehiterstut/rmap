@@ -1,8 +1,8 @@
 # rmap
 [![CI](https://github.com/dolukadehiterstut/rmap/actions/workflows/ci.yml/badge.svg)](https://github.com/dolukadehiterstut/rmap/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Fast async TCP port scanner: it finds open ports and services on hosts you own, with a small auditable codebase instead of nmap's full stack.
-Install with one command: `cargo install --git https://github.com/dolukadehiterstut/rmap`
+Fast async TCP/UDP port scanner: it finds open ports and services on hosts you own, with a small auditable codebase instead of nmap's full stack.
+Install with one command: `cargo install rmap-scanner`
 
 ```console
 $ rmap scanme.nmap.org --top 3 -b
@@ -30,12 +30,18 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
 
 ## Install
 
+The crates.io package is `rmap-scanner`; the installed command is still `rmap`.
+
 ```bash
-git clone https://github.com/dolukadehiterstut/rmap.git
-cd rmap
-cargo build --release
-# binary: ./target/release/rmap
+# Published release (requires a published crate version)
+cargo install rmap-scanner
+
+# Current source from GitHub, if you want unreleased changes
+cargo install --git https://github.com/dolukadehiterstut/rmap
 ```
+
+Source builds from a checkout still work with `cargo build --release` under
+`Development` below.
 
 ## Usage
 
