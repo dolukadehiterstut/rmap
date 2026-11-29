@@ -137,8 +137,7 @@ pub fn render_json(report: &Report) -> String {
     serde_json::to_string_pretty(report).unwrap()
 }
 
-/// Render the nmap-style terminal report. Filtered ports are listed only when
-/// there are few of them, matching the historical output.
+/// Render the nmap-style terminal report with the ASCII banner.
 pub fn render_terminal(
     out_hosts: &[HostOut],
     hosts_scanned: usize,
@@ -147,8 +146,50 @@ pub fn render_terminal(
     phases: &[(String, Duration)],
     adaptive: AdaptiveSummary,
 ) -> String {
+    render_terminal_inner(
+        out_hosts,
+        hosts_scanned,
+        total_probes,
+        elapsed,
+        phases,
+        adaptive,
+        true,
+    )
+}
+
+/// Same report without the banner, for `--no-banner`.
+pub fn render_terminal_without_banner(
+    out_hosts: &[HostOut],
+    hosts_scanned: usize,
+    total_probes: usize,
+    elapsed: Duration,
+    phases: &[(String, Duration)],
+    adaptive: AdaptiveSummary,
+) -> String {
+    render_terminal_inner(
+        out_hosts,
+        hosts_scanned,
+        total_probes,
+        elapsed,
+        phases,
+        adaptive,
+        false,
+    )
+}
+
+fn render_terminal_inner(
+    out_hosts: &[HostOut],
+    hosts_scanned: usize,
+    total_probes: usize,
+    elapsed: Duration,
+    phases: &[(String, Duration)],
+    adaptive: AdaptiveSummary,
+    banner: bool,
+) -> String {
     let mut out = String::new();
-    writeln!(out, "{ASCII_LOGO}\n").unwrap();
+    if banner {
+        writeln!(out, "{ASCII_LOGO}\n").unwrap();
+    }
     let mut total_open = 0;
     // Keep the historical spacing for TCP; `open|filtered` needs a wider column.
     let state_width = if out_hosts.iter().any(|h| h.open_filtered > 0) {
@@ -349,6 +390,20 @@ mod tests {
         assert_eq!(port.service, "mysql");
         assert_eq!(port.version, None);
         assert_eq!(port.confidence, Some("low"));
+    }
+
+    #[test]
+    fn terminal_without_banner_keeps_the_report() {
+        let text = render_terminal_without_banner(
+            &[],
+            0,
+            0,
+            Duration::from_millis(1),
+            &[],
+            AdaptiveSummary::fixed(1),
+        );
+        assert!(!text.contains(ASCII_LOGO), "{text}");
+        assert!(text.contains("hosts, 0 open ports"), "{text}");
     }
 
     #[test]

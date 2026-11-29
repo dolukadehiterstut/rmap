@@ -33,7 +33,10 @@ use futures::{stream, StreamExt};
 
 use crate::{
     adaptive::SystemClock,
-    output::{build_hosts, render_json, render_terminal, JSON_SCHEMA_VERSION},
+    output::{
+        build_hosts, render_json, render_terminal, render_terminal_without_banner,
+        JSON_SCHEMA_VERSION,
+    },
     scan::{rescan_filtered, run_pass, run_pass_adaptive, AdaptivePass},
     service::Detector,
     target::{host_alive, measure_rtt},
@@ -266,16 +269,25 @@ pub async fn run(args: Args) -> Result<(), RunError> {
         return Ok(());
     }
 
-    print!(
-        "{}",
+    let text = if args.no_banner {
+        render_terminal_without_banner(
+            &out_hosts,
+            ips.len(),
+            total,
+            elapsed,
+            &phases,
+            adaptive_summary,
+        )
+    } else {
         render_terminal(
             &out_hosts,
             ips.len(),
             total,
             elapsed,
             &phases,
-            adaptive_summary
+            adaptive_summary,
         )
-    );
+    };
+    print!("{text}");
     Ok(())
 }

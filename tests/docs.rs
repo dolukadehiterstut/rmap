@@ -154,6 +154,8 @@ fn readme_documents_service_detection() {
     assert!(readme.contains("--service"));
     assert!(readme.contains("--probe-dir"));
     assert!(readme.contains("Legacy alias for --service"));
+    assert!(readme.contains("--no-banner"));
+    assert!(readme.contains("goes to **stdout**"));
     assert!(readme.contains("TOML + regex signatures"));
     assert!(readme.contains("docs/service-signatures.md"));
     assert!(readme.contains("Service/version detection"));

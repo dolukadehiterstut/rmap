@@ -177,6 +177,7 @@ fn help_lists_every_existing_flag() {
         "-t, --timeout-ms",
         "-r, --retries",
         "-b, --banner",
+        "--no-banner",
         "--service",
         "--probe-dir <DIR>",
         "--ping",
@@ -191,6 +192,37 @@ fn help_lists_every_existing_flag() {
     ] {
         assert!(help.contains(flag), "help is missing {flag:?}:\n{help}");
     }
+}
+
+#[test]
+fn banner_is_on_stdout_by_default_and_no_banner_suppresses_it() {
+    let mut args = vec![
+        "127.0.0.1",
+        "-p",
+        "1",
+        "-t",
+        "50",
+        "-c",
+        "1",
+        "--no-rescan",
+        "--no-shuffle",
+    ];
+    let shown = rmap(&args);
+    assert!(shown.status.success());
+    let stdout = String::from_utf8_lossy(&shown.stdout);
+    let stderr = String::from_utf8_lossy(&shown.stderr);
+    assert!(stdout.contains(" _ __ _ __ ___"), "{stdout}");
+    assert!(
+        !stderr.contains(" _ __ _ __ ___"),
+        "banner must not go to stderr"
+    );
+
+    args.push("--no-banner");
+    let hidden = rmap(&args);
+    assert!(hidden.status.success());
+    let stdout = String::from_utf8_lossy(&hidden.stdout);
+    assert!(!stdout.contains(" _ __ _ __ ___"), "{stdout}");
+    assert!(stdout.contains("Host: 127.0.0.1"), "{stdout}");
 }
 
 #[test]

@@ -35,6 +35,9 @@ pub struct Args {
     /// Legacy alias for --service: grab banners and detect services
     #[arg(short = 'b', long)]
     pub banner: bool,
+    /// Suppress the ASCII banner in terminal output
+    #[arg(long)]
+    pub no_banner: bool,
     /// Force active service probes (also enabled by --banner)
     #[arg(long)]
     pub service: bool,

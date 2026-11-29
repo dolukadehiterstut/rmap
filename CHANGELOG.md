@@ -29,8 +29,9 @@ Semantic Versioning.
   taken; the command and library remain `rmap`.
 - The package description now mentions TCP/UDP scanning, service detection and
   IPv6; MSRV is declared as Rust 1.85.0.
-- `--banner` help is labelled as the legacy alias for `--service`, and IPv6
-  scans print a visible notice when the 64-probe concurrency cap applies.
+- `--banner` help is labelled as the legacy alias for `--service`, `--no-banner`
+  suppresses the terminal logo, and IPv6 scans print a visible notice when the
+  64-probe concurrency cap applies.
 
 ### Fixed
 

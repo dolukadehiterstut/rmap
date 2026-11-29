@@ -15,8 +15,9 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
   80/tcp    open      http            Server: Apache/2.4.7 (Ubuntu)
 ```
 
-The ASCII banner is part of every terminal report; `--json` stdout stays pure
-JSON and never contains it. `rmap` reports resolved addresses; `scanme.nmap.org`
+The ASCII banner goes to **stdout** in terminal reports by default;
+`--no-banner` suppresses it. `--json` stdout stays pure JSON and never contains
+it. `rmap` reports resolved addresses; `scanme.nmap.org`
 is used in the usage examples below when DNS resolution is convenient.
 
 > **Legal notice:** use `rmap` only on systems you own or are explicitly authorized to test.
@@ -104,6 +105,7 @@ Options:
       --rescan-rounds <N>      Max adaptive rescan rounds [default: 3]
       --max-rate <N>           Limit first pass to N probes/second and cap adaptive growth
   -b, --banner                 Legacy alias for --service: grab banners and detect services
+      --no-banner              Suppress the ASCII banner in terminal output
       --service                Force active service probes (also enabled by --banner)
       --probe-dir <DIR>        TOML service signatures; overrides embedded signatures
       --ping                   Host discovery before scanning
