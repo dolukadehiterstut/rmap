@@ -2,13 +2,15 @@
 [![CI](https://github.com/dolukadehiterstut/rmap/actions/workflows/ci.yml/badge.svg)](https://github.com/dolukadehiterstut/rmap/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Fast async TCP/UDP port scanner: it finds open ports and services on hosts you own, with a small auditable codebase instead of nmap's full stack.
-Install with one command: `cargo install rmap-scanner`
 
 ```console
-$ rmap scanme.nmap.org --top 3 -b
+$ rmap 45.33.32.156 --top 3 -b
 Host: 45.33.32.156  (2 closed, 0 filtered)
   80/tcp    open      http            Server: Apache/2.4.7 (Ubuntu)
 ```
+
+`rmap` reports resolved addresses; `scanme.nmap.org` is used in the usage
+examples below when DNS resolution is convenient.
 
 > **Legal notice:** use `rmap` only on systems you own or are explicitly authorized to test.
 > See [SECURITY.md](SECURITY.md).
@@ -23,25 +25,44 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
 - Port specs: `80`, `20-100`, `22,80,443,8000-8100`, or `--top N` for the most common ports
 - Smart retries: only timed-out (filtered) ports are retried; RST (closed) returns immediately
 - Randomized scan order to spread load and reduce rate-limit / IDS triggers
-- Banner grabbing with a lightweight HTTP `HEAD` probe
-- Service/version detection from [TOML + regex signatures](docs/service-signatures.md), with port-based fallback (`--service` forces active probes, `--probe-dir` adds your own signatures)
-- Machine-readable `--json` output (schema v3)
+- Service/version detection from [TOML + regex signatures](docs/service-signatures.md) and a lightweight HTTP `HEAD` probe, with port-based fallback (`--service` forces active probes, `--probe-dir` adds your own signatures)
+- Machine-readable `--json` output ([schema v3](docs/json-schema.md))
 - Automatically raises the file-descriptor limit on Unix
 
 ## Install
 
-The crates.io package is `rmap-scanner`; the installed command is still `rmap`.
+The crates.io package is `rmap-scanner`; the installed command is `rmap`.
 
 ```bash
-# Published release (requires a published crate version)
 cargo install rmap-scanner
 
 # Current source from GitHub, if you want unreleased changes
 cargo install --git https://github.com/dolukadehiterstut/rmap
 ```
 
-Source builds from a checkout still work with `cargo build --release` under
-`Development` below.
+A checkout can still be built directly with `cargo build --release`.
+
+## Requirements
+
+- Rust **1.85.0+** to build or install from source (declared as `rust-version` in
+  `Cargo.toml`; CI pins 1.100.0).
+- Linux, macOS, BSD and other Unix-like systems, plus Windows. On Unix rmap
+  raises the file-descriptor limit; on Windows it uses the requested concurrency
+  as-is.
+- No root/admin privileges and no raw sockets: TCP uses `connect()` and UDP uses
+  connected sockets.
+
+## Limitations
+
+- NAT devices, middleboxes and proxies can rewrite or drop banners, so service
+  labels and versions are evidence, not ground truth.
+- Banners can be stale or deliberately misleading; `--service` probes are still
+  heuristics.
+- UDP silence is `open|filtered`: an open port and a firewall drop look the same.
+- Signatures from `--probe-dir` are your responsibility; syntax is validated but
+  correctness is not.
+- On rate-limited targets use `--max-rate` with a lower `-c` and longer `-t`;
+  aggressive scans can turn useful results into `filtered`.
 
 ## Usage
 
@@ -74,14 +95,16 @@ Options:
       --no-rescan              Disable the automatic slower rescan of filtered ports
       --rescan-rounds <N>      Max adaptive rescan rounds [default: 3]
       --max-rate <N>           Limit first pass to N probes/second and cap adaptive growth
-  -b, --banner                 Banner grabbing / HTTP probe
-      --service                Force active service probes without --banner
+  -b, --banner                 Legacy alias for --service: grab banners and detect services
+      --service                Force active service probes (also enabled by --banner)
       --probe-dir <DIR>        TOML service signatures; overrides embedded signatures
       --ping                   Host discovery before scanning
       --json                   JSON output
       --udp                    Scan UDP ports instead of TCP
       --no-shuffle             Disable randomized scan order
 ```
+
+IPv6 targets use a 64-probe concurrency cap; rmap prints a notice when it applies.
 
 ### Example output
 
@@ -100,26 +123,21 @@ Host: 192.168.1.10  (0 closed, 0 filtered, 1 open|filtered)
   161/udp   open|filtered snmp
 ```
 
-<!-- TODO: replace with a real terminal screenshot or asciinema recording -->
+[Terminal demo (`docs/demo.cast`)](docs/demo.cast) — recorded against a local
+listener; play it with `asciinema play docs/demo.cast` or regenerate it with
+[`scripts/record-demo.sh`](scripts/record-demo.sh). No remote host is contacted.
 
 ## How it works
 
-`rmap` builds a list of `(ip, port)` pairs, shuffles it, and drives it through a bounded
-`buffer_unordered` stream so that at most *N* connections are in flight. Each probe is
-classified as **open** (handshake completes), **closed** (RST / connection refused) or
-**filtered** (timeout after retries). With `--udp`, connected UDP sockets are used
-instead: an ICMP port-unreachable response means **closed**, any datagram means
-**open**, and silence means **open|filtered** because UDP cannot distinguish an open
-port from one blocked by a firewall. No raw sockets or root are required. IPv6
-hosts use the same TCP connect/refuse discovery (no NDP) with concurrency capped
-at 64; IPv4-mapped IPv6 targets are reported as IPv4.
-Open ports are matched against a small MIT-licensed TOML signature table compiled to
-case-insensitive regexes to identify a service and version. `--probe-dir` prepends your own
-`[[signature]]` files so local probes can override built-in labels; when nothing matches,
-the port number is used with low confidence. Every second, the adaptive controller halves
-concurrency when more than 10% of probes timed out and grows it by 10% after three
-clean windows, never below `--min-concurrency` or above `--max-rate` (the starting
-concurrency when `--max-rate` is absent).
+`rmap` shuffles `(ip, port)` pairs and drives them through a bounded
+`buffer_unordered` stream. TCP probes are **open** (handshake), **closed** (RST)
+or **filtered** (timeout); `--udp` uses connected sockets, where silence is
+**open|filtered**. IPv6 uses the same TCP discovery with concurrency capped at 64,
+and IPv4-mapped IPv6 targets are reported as IPv4. No raw sockets or root needed.
+
+Open ports are matched against MIT-licensed TOML + regex signatures; `--probe-dir`
+prepends your own signatures. Adaptive concurrency halves on high timeout ratios
+and recovers after clean windows, bounded by `--min-concurrency` and `--max-rate`.
 
 ## Benchmarks
 
@@ -141,7 +159,7 @@ measure performance or accuracy on remote networks.
 
 - [x] UDP scanning
 - [x] Minimal service/version detection (MIT signature set)
-- [ ] OS fingerprinting heuristics
+- [ ] OS fingerprinting heuristics (indicative, not definitive)
 - [x] IPv6 targets, CIDR and TCP-based host discovery (concurrency capped at 64)
 - [ ] XML output
 

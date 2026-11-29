@@ -8,19 +8,17 @@ fn read(path: &str) -> String {
 }
 
 #[test]
-fn readme_first_ten_lines_cover_purpose_install_and_real_output() {
+fn readme_first_ten_lines_cover_purpose_and_real_output() {
     let readme = read("README.md");
     let first_ten: Vec<&str> = readme.lines().take(10).collect();
     let head = first_ten.join("\n");
 
     assert!(head.contains("Fast async TCP/UDP port scanner"));
-    assert!(head.contains("cargo install rmap-scanner"));
-    assert!(head.contains("scanme.nmap.org"));
     assert!(head.contains("80/tcp"));
-
-    let readme = read("README.md");
+    assert!(readme.contains("cargo install rmap-scanner"));
     assert!(readme.contains("The crates.io package is `rmap-scanner`"));
     assert!(readme.contains("cargo install --git"));
+    assert!(readme.contains("scanme.nmap.org"));
 }
 
 #[test]
@@ -42,6 +40,40 @@ fn json_schema_doc_matches_the_current_version() {
     assert!(doc.contains("`hosts[].proto`"));
     assert!(doc.contains("`hosts[].open_filtered`"));
     assert!(doc.contains("`hosts[].open_filtered_ports`"));
+}
+
+#[test]
+fn local_docs_and_demo_links_exist() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let paths = [
+        "docs/benchmark.md",
+        "docs/service-signatures.md",
+        "docs/json-schema.md",
+        "docs/demo.cast",
+        "scripts/record-demo.sh",
+    ];
+    let readme = read("README.md");
+    for path in paths {
+        assert!(root.join(path).exists(), "missing {path}");
+        assert!(readme.contains(path), "README is missing a link to {path}");
+    }
+    assert!(!readme.contains("TODO:"), "README still has a TODO");
+}
+
+#[test]
+fn readme_has_requirements_and_limitations() {
+    let readme = read("README.md");
+    assert!(readme.contains("## Requirements"));
+    assert!(readme.contains("Rust **1.85.0+**"));
+    assert!(readme.contains("No root/admin privileges"));
+    assert!(readme.contains("## Limitations"));
+    for phrase in ["NAT devices", "open|filtered", "--probe-dir", "--max-rate"] {
+        assert!(
+            readme.contains(phrase),
+            "limitations are missing {phrase:?}"
+        );
+    }
+    assert!(read("Cargo.toml").contains("rust-version = \"1.85.0\""));
 }
 
 #[test]
@@ -91,6 +123,7 @@ fn readme_documents_service_detection() {
     let readme = read("README.md");
     assert!(readme.contains("--service"));
     assert!(readme.contains("--probe-dir"));
+    assert!(readme.contains("Legacy alias for --service"));
     assert!(readme.contains("TOML + regex signatures"));
     assert!(readme.contains("docs/service-signatures.md"));
     assert!(readme.contains("Service/version detection"));
