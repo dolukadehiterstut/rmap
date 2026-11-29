@@ -117,10 +117,10 @@ concurrency when `--max-rate` is absent).
 
 ## Benchmarks
 
-Loopback comparison on this machine, with a temporary TCP listener on port 8080.
-Both tools scanned their 1,000 most common TCP ports; Nmap was explicitly run in
-connect mode (`-sT`) to match rmap. Times are medians of three runs and include
-process startup.
+The numbers below are a **local loopback baseline**, not a remote-network
+benchmark. [docs/benchmark.md](docs/benchmark.md) contains the VPS measurement
+template; its remote rows are intentionally left as `TBD` until you run the
+commands on your own host.
 
 | Tool | Target | Ports | Median time | Result |
 |------|--------|-------|-------------|--------|
@@ -128,7 +128,8 @@ process startup.
 | nmap `-sT --top-ports 1000` | 127.0.0.1 | top 1000 TCP | 0.092 s | 1 open, 999 closed, 0 filtered |
 
 Both identified `8080/tcp` as open; rmap was 1.55x faster in this local test.
-This result measures loopback performance, not performance or accuracy on remote networks.
+Loopback has no meaningful latency, loss or firewall delay, so this result does not
+measure performance or accuracy on remote networks.
 
 ## Roadmap
 

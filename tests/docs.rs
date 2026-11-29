@@ -41,6 +41,20 @@ fn json_schema_doc_matches_the_current_version() {
 }
 
 #[test]
+fn benchmark_doc_is_an_honest_skeleton() {
+    let readme = read("README.md");
+    assert!(readme.contains("docs/benchmark.md"));
+    assert!(readme.contains("local loopback baseline"));
+    assert!(readme.contains("not a remote-network benchmark"));
+
+    let bench = read("docs/benchmark.md");
+    assert!(bench.contains("remote numbers are not measured yet"));
+    assert!(bench.contains("`TBD`"));
+    assert!(bench.contains("Local loopback baseline"));
+    assert!(bench.contains("0.059 s"));
+}
+
+#[test]
 fn readme_documents_adaptive_concurrency_flags() {
     let readme = read("README.md");
     assert!(readme.contains("--min-concurrency"));
