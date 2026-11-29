@@ -128,6 +128,7 @@ pub async fn run(args: Args) -> Result<(), String> {
         dur,
         retries: args.retries,
         banner: args.banner,
+        service: args.banner || args.service,
     });
     let mut phases: Vec<(String, Duration)> = Vec::new();
     let t0 = Instant::now();
@@ -168,7 +169,18 @@ pub async fn run(args: Args) -> Result<(), String> {
     } else {
         args.rescan_rounds
     };
-    phases.extend(rescan_filtered(&mut all, max_conc, dur, rounds, args.banner, args.json).await);
+    phases.extend(
+        rescan_filtered(
+            &mut all,
+            max_conc,
+            dur,
+            rounds,
+            args.banner,
+            args.banner || args.service,
+            args.json,
+        )
+        .await,
+    );
     let filtered_final = all.iter().filter(|r| r.2 == State::Filtered).count();
     if !args.json && total > 0 && filtered_final * 2 > total {
         eprintln!(

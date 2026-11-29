@@ -14,7 +14,7 @@ use tokio::{net::TcpStream, time::timeout};
 
 use crate::{
     adaptive::{self, AdaptiveConfig, AdaptiveSummary, Clock, WindowSample},
-    probe::grab_banner,
+    probe::grab_service_banner,
     util::fmt_dur,
 };
 
@@ -29,6 +29,8 @@ pub struct ScanConfig {
     pub dur: Duration,
     pub retries: u32,
     pub banner: bool,
+    /// Force active service probes even when `--banner` is not set.
+    pub service: bool,
 }
 
 pub type ProbeResult = (IpAddr, u16, State, Option<String>);
@@ -41,8 +43,8 @@ pub async fn scan_port(ip: IpAddr, port: u16, cfg: Arc<ScanConfig>) -> ProbeResu
         match timeout(cfg.dur, TcpStream::connect(addr)).await {
             Ok(Ok(mut s)) => {
                 let _ = s.set_nodelay(true);
-                let b = if cfg.banner {
-                    grab_banner(&mut s, port).await
+                let b = if cfg.banner || cfg.service {
+                    grab_service_banner(&mut s, port, cfg.service).await
                 } else {
                     None
                 };
@@ -210,6 +212,7 @@ pub async fn rescan_filtered(
     start_dur: Duration,
     rounds: u32,
     banner: bool,
+    service: bool,
     quiet: bool,
 ) -> Vec<(String, Duration)> {
     let mut phases = Vec::new();
@@ -249,7 +252,8 @@ pub async fn rescan_filtered(
         let cfg_r = Arc::new(ScanConfig {
             dur: r_dur,
             retries: 0,
-            banner,
+            banner: banner || service,
+            service,
         });
         let second = run_pass(retry, r_conc, cfg_r, "rescan", None, quiet).await;
         phases.push((format!("rescan {round}"), t.elapsed()));
@@ -304,6 +308,7 @@ mod tests {
             dur: Duration::from_millis(500),
             retries: 0,
             banner: false,
+            service: false,
         });
         let ip: IpAddr = "127.0.0.1".parse().unwrap();
 
@@ -321,6 +326,7 @@ mod tests {
             dur: Duration::from_millis(50),
             retries: 0,
             banner: false,
+            service: false,
         });
         let ip: IpAddr = "192.0.2.1".parse().unwrap();
         let (_, _, state, _) = scan_port(ip, 65000, cfg).await;
@@ -336,6 +342,7 @@ mod tests {
             dur: Duration::from_millis(500),
             retries: 0,
             banner: false,
+            service: false,
         });
 
         let results = run_pass(vec![(ip, port)], 1, cfg, "test", None, true).await;
@@ -348,6 +355,7 @@ mod tests {
             dur: Duration::from_millis(1),
             retries: 0,
             banner: false,
+            service: false,
         });
         let ip: IpAddr = "192.0.2.1".parse().unwrap();
         let tasks: Vec<(IpAddr, u16)> = (65000..65004).map(|p| (ip, p)).collect();
@@ -382,6 +390,7 @@ mod tests {
             dur: Duration::from_millis(500),
             retries: 0,
             banner: false,
+            service: false,
         });
         let ip: IpAddr = "127.0.0.1".parse().unwrap();
         let mut tasks = vec![(ip, open_port)];
@@ -415,6 +424,7 @@ mod tests {
             dur: Duration::from_millis(50),
             retries: 0,
             banner: false,
+            service: false,
         });
         let ip: IpAddr = "127.0.0.1".parse().unwrap();
         let clock = SteppingClock(Mutex::new(0));

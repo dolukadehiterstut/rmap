@@ -168,6 +168,7 @@ fn help_lists_every_existing_flag() {
         "-t, --timeout-ms",
         "-r, --retries",
         "-b, --banner",
+        "--service",
         "--ping",
         "--json",
         "--no-shuffle",

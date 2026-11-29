@@ -35,6 +35,9 @@ pub struct Args {
     /// Banner grabbing / simple HTTP probe
     #[arg(short = 'b', long)]
     pub banner: bool,
+    /// Force active service probes even without --banner
+    #[arg(long)]
+    pub service: bool,
     /// Run host discovery first and skip hosts that do not respond
     #[arg(long)]
     pub ping: bool,
