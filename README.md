@@ -16,6 +16,7 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
 ## Features
 
 - Async TCP connect scan with configurable concurrency (default 500)
+- UDP scanning with `--udp` (connected sockets, no root); silence is reported as `open|filtered`
 - Adaptive concurrency: halves on high timeout ratios, recovers after clean windows (`--no-adapt` to disable)
 - Targets: single IP, hostname, multiple targets, CIDR ranges (`192.168.1.0/24`)
 - Host discovery (`--ping`): a host counts as alive if it accepts **or** actively refuses (RST) a TCP probe
@@ -24,7 +25,7 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
 - Randomized scan order to spread load and reduce rate-limit / IDS triggers
 - Banner grabbing with a lightweight HTTP `HEAD` probe
 - Service/version detection from banners, with port-based fallback (`--service` forces active probes)
-- Machine-readable `--json` output (schema v2)
+- Machine-readable `--json` output (schema v3)
 - Automatically raises the file-descriptor limit on Unix
 
 ## Install
@@ -47,6 +48,9 @@ rmap 192.168.1.0/24 --ping --top 50
 
 # Full port range, high concurrency, JSON output
 rmap 10.0.0.5 -p 1-65535 -c 5000 --json > scan.json
+
+# UDP scan; unresponsive ports are ambiguous, so they are open|filtered
+rmap 10.0.0.5 --udp --top 50
 ```
 
 ```
@@ -68,6 +72,7 @@ Options:
       --service                Force active service probes without --banner
       --ping                   Host discovery before scanning
       --json                   JSON output
+      --udp                    Scan UDP ports instead of TCP
       --no-shuffle             Disable randomized scan order
 ```
 
@@ -80,6 +85,14 @@ Host: 192.168.1.10  (1021 closed, 0 filtered)
   80/tcp    open    nginx 1.25      Server: nginx/1.25
 ```
 
+UDP output uses `/udp` rows and reports silence separately:
+
+```
+Host: 192.168.1.10  (0 closed, 0 filtered, 1 open|filtered)
+  PORT      STATE         SERVICE         BANNER
+  161/udp   open|filtered snmp
+```
+
 <!-- TODO: replace with a real terminal screenshot or asciinema recording -->
 
 ## How it works
@@ -87,7 +100,11 @@ Host: 192.168.1.10  (1021 closed, 0 filtered)
 `rmap` builds a list of `(ip, port)` pairs, shuffles it, and drives it through a bounded
 `buffer_unordered` stream so that at most *N* connections are in flight. Each probe is
 classified as **open** (handshake completes), **closed** (RST / connection refused) or
-**filtered** (timeout after retries). Open ports are matched against a small MIT-licensed
+**filtered** (timeout after retries). With `--udp`, connected UDP sockets are used
+instead: an ICMP port-unreachable response means **closed**, any datagram means
+**open**, and silence means **open|filtered** because UDP cannot distinguish an open
+port from one blocked by a firewall. No raw sockets or root are required.
+Open ports are matched against a small MIT-licensed
 signature table to identify a service and version; when nothing matches, the port number
 is used with low confidence. Every second, the adaptive controller halves
 concurrency when more than 10% of probes timed out and grows it by 10% after three
@@ -111,7 +128,7 @@ This result measures loopback performance, not performance or accuracy on remote
 
 ## Roadmap
 
-- [ ] UDP scanning
+- [x] UDP scanning
 - [x] Minimal service/version detection (MIT signature set)
 - [ ] OS fingerprinting heuristics
 - [ ] IPv6 improvements, XML output

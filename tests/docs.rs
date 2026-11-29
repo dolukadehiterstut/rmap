@@ -57,6 +57,14 @@ fn readme_documents_service_detection() {
 }
 
 #[test]
+fn readme_documents_udp_scanning() {
+    let readme = read("README.md");
+    assert!(readme.contains("--udp"));
+    assert!(readme.contains("open|filtered"));
+    assert!(readme.contains("UDP scanning"));
+}
+
+#[test]
 fn ci_runs_all_required_checks() {
     let ci = read(".github/workflows/ci.yml");
     for command in [
