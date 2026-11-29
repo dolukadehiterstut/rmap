@@ -12,6 +12,7 @@ pub mod probe;
 pub mod scan;
 pub mod service;
 pub mod target;
+pub mod udp;
 pub mod util;
 
 pub use adaptive::{AdaptiveConfig, AdaptiveSummary, ControllerState, WindowSample};

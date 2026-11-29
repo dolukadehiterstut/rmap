@@ -23,6 +23,8 @@ pub enum State {
     Open,
     Closed,
     Filtered,
+    /// UDP silence: the port may be open or blocked by a firewall.
+    OpenFiltered,
 }
 
 pub struct ScanConfig {
@@ -170,7 +172,7 @@ pub async fn run_pass_adaptive<C: Clock>(
         match result.2 {
             State::Filtered => window.timeouts += 1,
             State::Closed => window.rst += 1,
-            State::Open => {}
+            State::Open | State::OpenFiltered => {}
         }
         out.push(result);
         if !quiet && out.len() % 2000 == 0 {

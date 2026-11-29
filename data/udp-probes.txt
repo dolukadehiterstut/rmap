@@ -1,0 +1,4 @@
+# rmap UDP probes (MIT License). Written for rmap; no external data.
+# Format: port|hex_payload
+53|abcd010000010000000000000a726d61702d6c6f63616c0000010001
+11211|76657273696f6e0d0a

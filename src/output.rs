@@ -73,7 +73,7 @@ pub fn build_hosts(ips: &[IpAddr], results: Vec<ProbeResult>, keep_empty: bool) 
                 });
             }
             State::Closed => acc.closed += 1,
-            State::Filtered => {
+            State::Filtered | State::OpenFiltered => {
                 acc.filtered += 1;
                 acc.filtered_ports.push(port);
             }
