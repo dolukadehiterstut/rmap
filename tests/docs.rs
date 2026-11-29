@@ -65,6 +65,14 @@ fn readme_documents_udp_scanning() {
 }
 
 #[test]
+fn readme_documents_ipv6_support() {
+    let readme = read("README.md");
+    assert!(readme.contains("2001:db8::/126"));
+    assert!(readme.contains("IPv4-mapped IPv6"));
+    assert!(readme.contains("concurrency capped at 64"));
+}
+
+#[test]
 fn ci_triggers_on_main_not_master() {
     let ci = read(".github/workflows/ci.yml");
     assert!(ci.contains("branches: [main]"));

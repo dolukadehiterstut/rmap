@@ -18,7 +18,7 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
 - Async TCP connect scan with configurable concurrency (default 500)
 - UDP scanning with `--udp` (connected sockets, no root); silence is reported as `open|filtered`
 - Adaptive concurrency: halves on high timeout ratios, recovers after clean windows (`--no-adapt` to disable)
-- Targets: single IP, hostname, multiple targets, CIDR ranges (`192.168.1.0/24`)
+- Targets: IPv4/IPv6 addresses, hostnames, multiple targets, CIDR ranges (`192.168.1.0/24`, `2001:db8::/126`); IPv4-mapped IPv6 is normalized to IPv4
 - Host discovery (`--ping`): a host counts as alive if it accepts **or** actively refuses (RST) a TCP probe
 - Port specs: `80`, `20-100`, `22,80,443,8000-8100`, or `--top N` for the most common ports
 - Smart retries: only timed-out (filtered) ports are retried; RST (closed) returns immediately
@@ -103,7 +103,9 @@ classified as **open** (handshake completes), **closed** (RST / connection refus
 **filtered** (timeout after retries). With `--udp`, connected UDP sockets are used
 instead: an ICMP port-unreachable response means **closed**, any datagram means
 **open**, and silence means **open|filtered** because UDP cannot distinguish an open
-port from one blocked by a firewall. No raw sockets or root are required.
+port from one blocked by a firewall. No raw sockets or root are required. IPv6
+hosts use the same TCP connect/refuse discovery (no NDP) with concurrency capped
+at 64; IPv4-mapped IPv6 targets are reported as IPv4.
 Open ports are matched against a small MIT-licensed
 signature table to identify a service and version; when nothing matches, the port number
 is used with low confidence. Every second, the adaptive controller halves
@@ -131,7 +133,8 @@ This result measures loopback performance, not performance or accuracy on remote
 - [x] UDP scanning
 - [x] Minimal service/version detection (MIT signature set)
 - [ ] OS fingerprinting heuristics
-- [ ] IPv6 improvements, XML output
+- [x] IPv6 targets, CIDR and TCP-based host discovery (concurrency capped at 64)
+- [ ] XML output
 
 ## Development
 
