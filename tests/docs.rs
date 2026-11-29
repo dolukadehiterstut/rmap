@@ -36,6 +36,14 @@ fn json_schema_doc_matches_the_current_version() {
 }
 
 #[test]
+fn readme_documents_adaptive_concurrency_flags() {
+    let readme = read("README.md");
+    assert!(readme.contains("--min-concurrency"));
+    assert!(readme.contains("--no-adapt"));
+    assert!(readme.contains("cap adaptive growth"));
+}
+
+#[test]
 fn ci_runs_all_required_checks() {
     let ci = read(".github/workflows/ci.yml");
     for command in [

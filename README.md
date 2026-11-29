@@ -16,6 +16,7 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
 ## Features
 
 - Async TCP connect scan with configurable concurrency (default 500)
+- Adaptive concurrency: halves on high timeout ratios, recovers after clean windows (`--no-adapt` to disable)
 - Targets: single IP, hostname, multiple targets, CIDR ranges (`192.168.1.0/24`)
 - Host discovery (`--ping`): a host counts as alive if it accepts **or** actively refuses (RST) a TCP probe
 - Port specs: `80`, `20-100`, `22,80,443,8000-8100`, or `--top N` for the most common ports
@@ -55,11 +56,13 @@ Options:
       --top <N>                Scan the N most common ports (default 1000)
       -a, --all                Scan all 65535 ports
   -c, --concurrency <N>        Simultaneous connections [default: 500]
+      --min-concurrency <N>    Adaptive concurrency floor [default: 1]
+      --no-adapt               Keep concurrency fixed
   -t, --timeout-ms <MS>        Connect timeout in ms [default: auto from RTT]
   -r, --retries <N>            First-pass retries for filtered ports [default: 0]
       --no-rescan              Disable the automatic slower rescan of filtered ports
       --rescan-rounds <N>      Max adaptive rescan rounds [default: 3]
-      --max-rate <N>           Limit first pass to N probes/second
+      --max-rate <N>           Limit first pass to N probes/second and cap adaptive growth
   -b, --banner                 Banner grabbing / HTTP probe
       --ping                   Host discovery before scanning
       --json                   JSON output
@@ -82,7 +85,10 @@ Host: 192.168.1.10  (1021 closed, 0 filtered)
 `rmap` builds a list of `(ip, port)` pairs, shuffles it, and drives it through a bounded
 `buffer_unordered` stream so that at most *N* connections are in flight. Each probe is
 classified as **open** (handshake completes), **closed** (RST / connection refused) or
-**filtered** (timeout after retries).
+**filtered** (timeout after retries). Every second, the adaptive controller halves
+concurrency when more than 10% of probes timed out and grows it by 10% after three
+clean windows, never below `--min-concurrency` or above `--max-rate` (the starting
+concurrency when `--max-rate` is absent).
 
 ## Benchmarks
 
