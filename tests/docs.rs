@@ -75,8 +75,7 @@ fn readme_has_requirements_and_limitations() {
     assert!(readme.contains("Rust **1.85.0+**"));
     assert!(readme.contains("No root/admin privileges"));
     assert!(
-        readme.contains("Windows is not currently tested")
-            && readme.contains("CI does not cover it"),
+        readme.contains("Windows is not supported"),
         "Windows support must not be claimed without CI coverage"
     );
     assert!(readme.contains("## Limitations"));
@@ -158,6 +157,7 @@ fn readme_documents_service_detection() {
     assert!(readme.contains("goes to **stdout**"));
     assert!(readme.contains("TOML + regex signatures"));
     assert!(readme.contains("docs/service-signatures.md"));
+    assert!(readme.contains("XML output (not planned for 1.0)"));
     assert!(readme.contains("Service/version detection"));
     assert!(readme.contains("schema v3"));
 }
@@ -183,6 +183,7 @@ fn readme_has_a_machine_readable_json_example() {
         "\"schema_version\": \"3\"",
         "\"open_filtered_ports\"",
         "jq '.hosts[0].open[].service'",
+        "\"duration_ms\": 1",
     ] {
         assert!(readme.contains(field), "JSON example is missing {field:?}");
     }

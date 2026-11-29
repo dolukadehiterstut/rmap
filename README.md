@@ -55,9 +55,8 @@ A checkout can still be built directly with `cargo build --release`.
 - Rust **1.85.0+** to build or install from source (declared as `rust-version` in
   `Cargo.toml`; CI verifies it with a 1.85.0 build job and pins 1.100.0 for the
   main checks).
-- Linux, macOS, BSD and other Unix-like systems. Windows is not currently tested
-  or supported; CI does not cover it. On Unix rmap raises the file-descriptor
-  limit.
+- Linux, macOS, BSD and other Unix-like systems. Windows is not supported. On
+  Unix rmap raises the file-descriptor limit.
 - No root/admin privileges and no raw sockets: TCP uses `connect()` and UDP uses
   connected sockets.
 
@@ -142,7 +141,7 @@ Host: 192.168.1.10  (0 closed, 0 filtered, 1 open|filtered)
   "schema_version": "3",
   "hosts_scanned": 1,
   "ports_per_host": 1,
-  "duration_ms": 3,
+  "duration_ms": 1,
   "hosts": [{
     "ip": "127.0.0.1",
     "open": [{
@@ -234,7 +233,7 @@ needed for a permanent reference.
 - [x] Minimal service/version detection (MIT signature set)
 - [ ] OS fingerprinting heuristics (indicative, not definitive)
 - [x] IPv6 targets, CIDR and TCP-based host discovery (concurrency capped at 64)
-- [ ] XML output
+- [ ] XML output (not planned for 1.0)
 
 ## Development
 
