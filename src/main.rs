@@ -1,9 +1,9 @@
 mod ports;
+mod target;
 mod util;
 
 use clap::Parser;
 use futures::{stream, StreamExt};
-use ipnet::IpNet;
 use ports::service_name;
 use serde::Serialize;
 use std::{
@@ -13,9 +13,10 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
+use target::{host_alive, measure_rtt, resolve};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::{lookup_host, TcpStream},
+    net::TcpStream,
     time::timeout,
 };
 use util::fmt_dur;
@@ -103,56 +104,6 @@ struct Report {
     ports_per_host: usize,
     duration_ms: u128,
     hosts: Vec<HostOut>,
-}
-
-async fn resolve(target: &str) -> Vec<IpAddr> {
-    if let Ok(net) = target.parse::<IpNet>() {
-        return net.hosts().collect();
-    }
-    if let Ok(ip) = target.parse::<IpAddr>() {
-        return vec![ip];
-    }
-    match lookup_host((target, 0)).await {
-        Ok(mut addrs) => addrs.next().map(|a| vec![a.ip()]).unwrap_or_default(),
-        Err(_) => Vec::new(),
-    }
-}
-
-/// Is the host up? If the connection is accepted OR refused (RST), the host is alive.
-async fn host_alive(ip: IpAddr, dur: Duration) -> bool {
-    let probes = [80u16, 443, 22, 445, 3389].map(|p| async move {
-        match timeout(dur, TcpStream::connect(SocketAddr::new(ip, p))).await {
-            Ok(Ok(_)) => true,
-            Ok(Err(e)) => e.kind() == ErrorKind::ConnectionRefused,
-            Err(_) => false,
-        }
-    });
-    futures::future::join_all(probes)
-        .await
-        .into_iter()
-        .any(|x| x)
-}
-
-/// Estimate the round-trip time: an accepted or refused connection takes about one RTT.
-async fn measure_rtt(ip: IpAddr) -> Option<Duration> {
-    let probes = [80u16, 443, 22, 53].map(|p| async move {
-        let t = Instant::now();
-        match timeout(
-            Duration::from_millis(2000),
-            TcpStream::connect(SocketAddr::new(ip, p)),
-        )
-        .await
-        {
-            Ok(Ok(_)) => Some(t.elapsed()),
-            Ok(Err(e)) if e.kind() == ErrorKind::ConnectionRefused => Some(t.elapsed()),
-            _ => None,
-        }
-    });
-    futures::future::join_all(probes)
-        .await
-        .into_iter()
-        .flatten()
-        .min()
 }
 
 async fn grab_banner(s: &mut TcpStream, port: u16) -> Option<String> {
@@ -542,12 +493,6 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[tokio::test]
-    async fn resolves_cidr_hosts() {
-        let ips = resolve("192.168.1.0/30").await;
-        assert_eq!(ips.len(), 2);
-    }
 
     #[tokio::test]
     async fn detects_open_and_closed_port() {
