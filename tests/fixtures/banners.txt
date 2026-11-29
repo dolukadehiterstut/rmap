@@ -1,0 +1,9 @@
+# Reproducible banner fixtures, written for rmap (MIT).
+# Format: case|port|banner|service|version|confidence
+openssh|2222|SSH-2.0-OpenSSH_9.6|ssh|9.6|high
+nginx|8080|Server: nginx/1.25|nginx|1.25|high
+apache|80|Apache/2.4.57 (Ubuntu)|apache|2.4.57|high
+vsftpd|21|220 (vsFTPd 3.0.3)|vsftpd|3.0.3|high
+http|8080|HTTP/1.1 200 OK|http|1.1|medium
+redis|6379|redis_version:7.2.4|redis|7.2.4|high
+memcached|11211|VERSION 1.6.21|memcached|1.6.21|high
