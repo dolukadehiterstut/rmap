@@ -8,7 +8,9 @@ Current version: **`"schema_version": "3"`**.
 v3 adds `proto`, `open_filtered` and `open_filtered_ports` to each host and keeps
 every v2 key in the same order. `open|filtered` is UDP-specific: a silent UDP
 port may be open or blocked by a firewall, so the two cases cannot be told apart
-without a response.
+without a response. Service labels and versions come from the embedded TOML+regex
+signature table (or user files passed with `--probe-dir`); `version` is a regex capture,
+not a hard-coded substring marker.
 
 ## Key order
 
@@ -42,7 +44,7 @@ port:      port, state, service, version, confidence, banner
 | `hosts[].open[].port` | integer | Port number. |
 | `hosts[].open[].state` | string | Always `"open"` in this array. |
 | `hosts[].open[].service` | string | Detected service label, or the port-based label, or `"unknown"`. |
-| `hosts[].open[].version` | string or null | Version extracted from a banner, when available. |
+| `hosts[].open[].version` | string or null | Version captured by the matching signature regex, when available. |
 | `hosts[].open[].confidence` | string or null | `"high"`, `"medium"` or `"low"`; null when there is no evidence at all. |
 | `hosts[].open[].banner` | string or null | Banner text when `--banner` or `--service` is used on TCP, or the first UDP response line. |
 

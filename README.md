@@ -24,7 +24,7 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
 - Smart retries: only timed-out (filtered) ports are retried; RST (closed) returns immediately
 - Randomized scan order to spread load and reduce rate-limit / IDS triggers
 - Banner grabbing with a lightweight HTTP `HEAD` probe
-- Service/version detection from banners, with port-based fallback (`--service` forces active probes)
+- Service/version detection from [TOML + regex signatures](docs/service-signatures.md), with port-based fallback (`--service` forces active probes, `--probe-dir` adds your own signatures)
 - Machine-readable `--json` output (schema v3)
 - Automatically raises the file-descriptor limit on Unix
 
@@ -70,6 +70,7 @@ Options:
       --max-rate <N>           Limit first pass to N probes/second and cap adaptive growth
   -b, --banner                 Banner grabbing / HTTP probe
       --service                Force active service probes without --banner
+      --probe-dir <DIR>        TOML service signatures; overrides embedded signatures
       --ping                   Host discovery before scanning
       --json                   JSON output
       --udp                    Scan UDP ports instead of TCP
@@ -106,9 +107,10 @@ instead: an ICMP port-unreachable response means **closed**, any datagram means
 port from one blocked by a firewall. No raw sockets or root are required. IPv6
 hosts use the same TCP connect/refuse discovery (no NDP) with concurrency capped
 at 64; IPv4-mapped IPv6 targets are reported as IPv4.
-Open ports are matched against a small MIT-licensed
-signature table to identify a service and version; when nothing matches, the port number
-is used with low confidence. Every second, the adaptive controller halves
+Open ports are matched against a small MIT-licensed TOML signature table compiled to
+case-insensitive regexes to identify a service and version. `--probe-dir` prepends your own
+`[[signature]]` files so local probes can override built-in labels; when nothing matches,
+the port number is used with low confidence. Every second, the adaptive controller halves
 concurrency when more than 10% of probes timed out and grows it by 10% after three
 clean windows, never below `--min-concurrency` or above `--max-rate` (the starting
 concurrency when `--max-rate` is absent).

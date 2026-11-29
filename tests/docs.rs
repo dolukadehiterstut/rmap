@@ -52,8 +52,39 @@ fn readme_documents_adaptive_concurrency_flags() {
 fn readme_documents_service_detection() {
     let readme = read("README.md");
     assert!(readme.contains("--service"));
+    assert!(readme.contains("--probe-dir"));
+    assert!(readme.contains("TOML + regex signatures"));
+    assert!(readme.contains("docs/service-signatures.md"));
     assert!(readme.contains("Service/version detection"));
     assert!(readme.contains("schema v3"));
+}
+
+#[test]
+fn service_signatures_are_documented_as_toml_regex() {
+    let data = read("data/service-signatures.toml");
+    for field in [
+        "[[signature]]",
+        "confidence = ",
+        "match = ",
+        "version = ",
+        "ports = ",
+    ] {
+        assert!(
+            data.contains(field),
+            "signature schema is missing {field:?}"
+        );
+    }
+
+    let guide = read("docs/service-signatures.md");
+    assert!(guide.contains("--probe-dir"));
+    assert!(guide.contains("named capture"));
+
+    let schema = read("docs/json-schema.md");
+    assert!(schema.contains("regex capture"));
+
+    let cargo = read("Cargo.toml");
+    assert!(cargo.contains("regex = \"=1.13.2\""));
+    assert!(cargo.contains("toml = \"=0.8.23\""));
 }
 
 #[test]
