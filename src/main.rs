@@ -1,3 +1,4 @@
+mod output;
 mod ports;
 mod probe;
 mod scan;
@@ -6,17 +7,14 @@ mod util;
 
 use clap::Parser;
 use futures::{stream, StreamExt};
-use ports::service_name;
+use output::{build_hosts, render_json, render_terminal, Report};
 use scan::{rescan_filtered, run_pass, ScanConfig, State};
-use serde::Serialize;
 use std::{
-    collections::BTreeMap,
     net::IpAddr,
     sync::Arc,
     time::{Duration, Instant},
 };
 use target::{host_alive, measure_rtt, resolve};
-use util::fmt_dur;
 
 #[derive(Parser)]
 #[command(name = "rmap", version, about = "Fast async TCP port scanner")]
@@ -63,39 +61,6 @@ struct Args {
     /// Limit probes per second
     #[arg(long)]
     max_rate: Option<u64>,
-}
-
-#[derive(Serialize)]
-struct PortOut {
-    port: u16,
-    state: &'static str,
-    service: &'static str,
-    banner: Option<String>,
-}
-
-#[derive(Serialize)]
-struct HostOut {
-    ip: String,
-    open: Vec<PortOut>,
-    closed: usize,
-    filtered: usize,
-    filtered_ports: Vec<u16>,
-}
-
-#[derive(Serialize)]
-struct Report {
-    hosts_scanned: usize,
-    ports_per_host: usize,
-    duration_ms: u128,
-    hosts: Vec<HostOut>,
-}
-
-#[derive(Default)]
-struct HostAcc {
-    open: Vec<PortOut>,
-    closed: usize,
-    filtered: usize,
-    filtered_ports: Vec<u16>,
 }
 
 #[tokio::main]
@@ -216,45 +181,12 @@ async fn main() {
         );
     }
 
-    let mut hosts: BTreeMap<IpAddr, HostAcc> =
-        ips.iter().map(|&ip| (ip, HostAcc::default())).collect();
-    for (ip, port, state, banner) in all {
-        let acc = hosts.entry(ip).or_default();
-        match state {
-            State::Open => acc.open.push(PortOut {
-                port,
-                state: "open",
-                service: service_name(port),
-                banner,
-            }),
-            State::Closed => acc.closed += 1,
-            State::Filtered => {
-                acc.filtered += 1;
-                acc.filtered_ports.push(port);
-            }
-        }
-    }
+    let out_hosts = build_hosts(&ips, all, args.ping);
     if !args.json {
         eprint!("\r{:<30}\r", "");
     }
 
     let elapsed = start.elapsed();
-    let mut out_hosts: Vec<HostOut> = Vec::new();
-    for (ip, mut acc) in hosts {
-        acc.open.sort_by_key(|p| p.port);
-        acc.filtered_ports.sort_unstable();
-        // Without --ping, skip hosts with nothing to report to keep output short
-        if !args.ping && acc.open.is_empty() && acc.closed == 0 {
-            continue;
-        }
-        out_hosts.push(HostOut {
-            ip: ip.to_string(),
-            open: acc.open,
-            closed: acc.closed,
-            filtered: acc.filtered,
-            filtered_ports: acc.filtered_ports,
-        });
-    }
 
     if args.json {
         let report = Report {
@@ -263,65 +195,12 @@ async fn main() {
             duration_ms: elapsed.as_millis(),
             hosts: out_hosts,
         };
-        println!("{}", serde_json::to_string_pretty(&report).unwrap());
+        println!("{}", render_json(&report));
         return;
     }
 
-    let mut total_open = 0;
-    for h in &out_hosts {
-        println!(
-            "\nHost: {}  ({} closed, {} filtered)",
-            h.ip, h.closed, h.filtered
-        );
-        // nmap-style: list filtered ports only when there are few of them
-        let mut rows: Vec<(u16, &str, &str, &str)> = h
-            .open
-            .iter()
-            .map(|p| {
-                (
-                    p.port,
-                    p.state,
-                    p.service,
-                    p.banner.as_deref().unwrap_or(""),
-                )
-            })
-            .collect();
-        if h.filtered <= 25 {
-            rows.extend(
-                h.filtered_ports
-                    .iter()
-                    .map(|&p| (p, "filtered", service_name(p), "")),
-            );
-        }
-        rows.sort_by_key(|r| r.0);
-        if rows.is_empty() {
-            println!("  no open ports");
-            continue;
-        }
-        println!("  {:<10}{:<10}{:<16}BANNER", "PORT", "STATE", "SERVICE");
-        for (port, state, service, banner) in rows {
-            if state == "open" {
-                total_open += 1;
-            }
-            println!(
-                "  {:<10}{:<10}{:<16}{}",
-                format!("{port}/tcp"),
-                state,
-                service,
-                banner
-            );
-        }
-    }
-    let rate = total as f64 / phases[0].1.as_secs_f64().max(0.001);
-    println!("\n{} hosts, {} open ports", ips.len(), total_open);
-    println!(
-        "Total time: {} (first pass {:.0} probes/s)",
-        fmt_dur(elapsed),
-        rate
+    print!(
+        "{}",
+        render_terminal(&out_hosts, ips.len(), total, elapsed, &phases)
     );
-    let breakdown: Vec<String> = phases
-        .iter()
-        .map(|(n, d)| format!("{n} {}", fmt_dur(*d)))
-        .collect();
-    println!("Phases: {}", breakdown.join(", "));
 }

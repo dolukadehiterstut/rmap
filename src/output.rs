@@ -1,0 +1,258 @@
+//! Result aggregation and rendering for the terminal and JSON output.
+
+use std::{collections::BTreeMap, fmt::Write, net::IpAddr, time::Duration};
+
+use serde::Serialize;
+
+use crate::{
+    ports::service_name,
+    scan::{ProbeResult, State},
+    util::fmt_dur,
+};
+
+#[derive(Serialize)]
+pub struct PortOut {
+    pub port: u16,
+    pub state: &'static str,
+    pub service: &'static str,
+    pub banner: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct HostOut {
+    pub ip: String,
+    pub open: Vec<PortOut>,
+    pub closed: usize,
+    pub filtered: usize,
+    pub filtered_ports: Vec<u16>,
+}
+
+#[derive(Serialize)]
+pub struct Report {
+    pub hosts_scanned: usize,
+    pub ports_per_host: usize,
+    pub duration_ms: u128,
+    pub hosts: Vec<HostOut>,
+}
+
+#[derive(Default)]
+struct HostAcc {
+    open: Vec<PortOut>,
+    closed: usize,
+    filtered: usize,
+    filtered_ports: Vec<u16>,
+}
+
+/// Aggregate probe results per host. Hosts with nothing to report are skipped
+/// unless host discovery explicitly asked to keep them.
+pub fn build_hosts(ips: &[IpAddr], results: Vec<ProbeResult>, keep_empty: bool) -> Vec<HostOut> {
+    let mut hosts: BTreeMap<IpAddr, HostAcc> =
+        ips.iter().map(|&ip| (ip, HostAcc::default())).collect();
+    for (ip, port, state, banner) in results {
+        let acc = hosts.entry(ip).or_default();
+        match state {
+            State::Open => acc.open.push(PortOut {
+                port,
+                state: "open",
+                service: service_name(port),
+                banner,
+            }),
+            State::Closed => acc.closed += 1,
+            State::Filtered => {
+                acc.filtered += 1;
+                acc.filtered_ports.push(port);
+            }
+        }
+    }
+
+    let mut out_hosts = Vec::new();
+    for (ip, mut acc) in hosts {
+        acc.open.sort_by_key(|p| p.port);
+        acc.filtered_ports.sort_unstable();
+        // Without --ping, skip hosts with nothing to report to keep output short
+        if !keep_empty && acc.open.is_empty() && acc.closed == 0 {
+            continue;
+        }
+        out_hosts.push(HostOut {
+            ip: ip.to_string(),
+            open: acc.open,
+            closed: acc.closed,
+            filtered: acc.filtered,
+            filtered_ports: acc.filtered_ports,
+        });
+    }
+    out_hosts
+}
+
+pub fn render_json(report: &Report) -> String {
+    serde_json::to_string_pretty(report).unwrap()
+}
+
+/// Render the nmap-style terminal report. Filtered ports are listed only when
+/// there are few of them, matching the historical output.
+pub fn render_terminal(
+    out_hosts: &[HostOut],
+    hosts_scanned: usize,
+    total_probes: usize,
+    elapsed: Duration,
+    phases: &[(String, Duration)],
+) -> String {
+    let mut out = String::new();
+    let mut total_open = 0;
+
+    for h in out_hosts {
+        writeln!(
+            out,
+            "\nHost: {}  ({} closed, {} filtered)",
+            h.ip, h.closed, h.filtered
+        )
+        .unwrap();
+        let mut rows: Vec<(u16, &str, &str, &str)> = h
+            .open
+            .iter()
+            .map(|p| {
+                (
+                    p.port,
+                    p.state,
+                    p.service,
+                    p.banner.as_deref().unwrap_or(""),
+                )
+            })
+            .collect();
+        if h.filtered <= 25 {
+            rows.extend(
+                h.filtered_ports
+                    .iter()
+                    .map(|&p| (p, "filtered", service_name(p), "")),
+            );
+        }
+        rows.sort_by_key(|r| r.0);
+        if rows.is_empty() {
+            writeln!(out, "  no open ports").unwrap();
+            continue;
+        }
+        writeln!(
+            out,
+            "  {:<10}{:<10}{:<16}BANNER",
+            "PORT", "STATE", "SERVICE"
+        )
+        .unwrap();
+        for (port, state, service, banner) in rows {
+            if state == "open" {
+                total_open += 1;
+            }
+            writeln!(
+                out,
+                "  {:<10}{:<10}{:<16}{}",
+                format!("{port}/tcp"),
+                state,
+                service,
+                banner
+            )
+            .unwrap();
+        }
+    }
+
+    let first_pass = phases.first().map_or(0.001, |(_, d)| d.as_secs_f64());
+    let rate = total_probes as f64 / first_pass.max(0.001);
+    writeln!(out, "\n{hosts_scanned} hosts, {total_open} open ports").unwrap();
+    writeln!(
+        out,
+        "Total time: {} (first pass {rate:.0} probes/s)",
+        fmt_dur(elapsed)
+    )
+    .unwrap();
+    let breakdown: Vec<String> = phases
+        .iter()
+        .map(|(n, d)| format!("{n} {}", fmt_dur(*d)))
+        .collect();
+    writeln!(out, "Phases: {}", breakdown.join(", ")).unwrap();
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn result(ip: &str, port: u16, state: State) -> ProbeResult {
+        (ip.parse().unwrap(), port, state, None)
+    }
+
+    #[test]
+    fn aggregates_and_sorts_results() {
+        let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
+        let hosts = build_hosts(
+            &ips,
+            vec![
+                result("127.0.0.1", 443, State::Open),
+                result("127.0.0.1", 22, State::Open),
+                result("127.0.0.1", 80, State::Closed),
+                result("127.0.0.1", 81, State::Filtered),
+            ],
+            false,
+        );
+
+        assert_eq!(hosts.len(), 1);
+        assert_eq!(hosts[0].closed, 1);
+        assert_eq!(hosts[0].filtered, 1);
+        assert_eq!(hosts[0].filtered_ports, vec![81]);
+        assert_eq!(
+            hosts[0].open.iter().map(|p| p.port).collect::<Vec<_>>(),
+            vec![22, 443]
+        );
+        assert_eq!(hosts[0].open[0].service, "ssh");
+    }
+
+    #[test]
+    fn empty_hosts_are_kept_only_when_requested() {
+        let ips: Vec<IpAddr> = vec!["127.0.0.1".parse().unwrap()];
+        assert!(build_hosts(&ips, Vec::new(), false).is_empty());
+        assert_eq!(build_hosts(&ips, Vec::new(), true).len(), 1);
+    }
+
+    #[test]
+    fn json_has_stable_field_order() {
+        let report = Report {
+            hosts_scanned: 1,
+            ports_per_host: 2,
+            duration_ms: 3,
+            hosts: Vec::new(),
+        };
+        let json = render_json(&report);
+        let positions: Vec<usize> = ["hosts_scanned", "ports_per_host", "duration_ms", "hosts"]
+            .iter()
+            .map(|key| json.find(&format!("\"{key}\"")).unwrap())
+            .collect();
+        assert!(positions.windows(2).all(|w| w[0] < w[1]));
+    }
+
+    #[test]
+    fn terminal_lists_few_filtered_ports_but_not_many() {
+        let host = HostOut {
+            ip: "127.0.0.1".into(),
+            open: vec![PortOut {
+                port: 22,
+                state: "open",
+                service: "ssh",
+                banner: Some("SSH-2.0-test".into()),
+            }],
+            closed: 0,
+            filtered: 2,
+            filtered_ports: vec![80, 81],
+        };
+        let text = render_terminal(&[host], 1, 3, Duration::from_millis(100), &[]);
+        assert!(text.contains("22/tcp"));
+        assert!(text.contains("80/tcp"));
+        assert!(text.contains("81/tcp"));
+
+        let many = HostOut {
+            ip: "127.0.0.1".into(),
+            open: Vec::new(),
+            closed: 0,
+            filtered: 26,
+            filtered_ports: (1..=26).collect(),
+        };
+        let text = render_terminal(&[many], 1, 26, Duration::from_millis(100), &[]);
+        assert!(!text.contains("1/tcp"));
+    }
+}
