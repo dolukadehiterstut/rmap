@@ -69,6 +69,10 @@ fn readme_has_requirements_and_limitations() {
     assert!(readme.contains("## Requirements"));
     assert!(readme.contains("Rust **1.85.0+**"));
     assert!(readme.contains("No root/admin privileges"));
+    assert!(
+        readme.contains("Windows is not currently tested or supported"),
+        "Windows support must not be claimed without CI coverage"
+    );
     assert!(readme.contains("## Limitations"));
     for phrase in ["NAT devices", "open|filtered", "--probe-dir", "--max-rate"] {
         assert!(

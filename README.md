@@ -53,9 +53,9 @@ A checkout can still be built directly with `cargo build --release`.
 
 - Rust **1.85.0+** to build or install from source (declared as `rust-version` in
   `Cargo.toml`; CI pins 1.100.0).
-- Linux, macOS, BSD and other Unix-like systems, plus Windows. On Unix rmap
-  raises the file-descriptor limit; on Windows it uses the requested concurrency
-  as-is.
+- Linux, macOS, BSD and other Unix-like systems. Windows is not currently tested
+  or supported; CI does not cover it. On Unix rmap raises the file-descriptor
+  limit.
 - No root/admin privileges and no raw sockets: TCP uses `connect()` and UDP uses
   connected sockets.
 
