@@ -4,6 +4,7 @@
 //! CLI definition, target/port parsing, the scan engine and the renderers for
 //! library users and integration tests.
 
+pub mod adaptive;
 pub mod cli;
 pub mod output;
 pub mod ports;
@@ -12,6 +13,7 @@ pub mod scan;
 pub mod target;
 pub mod util;
 
+pub use adaptive::{AdaptiveConfig, AdaptiveSummary, ControllerState, WindowSample};
 pub use cli::Args;
 pub use output::{HostOut, PortOut, Report};
 pub use ports::{parse_ports, service_name};
