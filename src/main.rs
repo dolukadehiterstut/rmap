@@ -18,10 +18,9 @@ use tokio::{
 
 /// Most commonly used ports (roughly ordered by frequency)
 const TOP_PORTS: [u16; 50] = [
-    80, 443, 22, 21, 25, 53, 110, 111, 135, 139, 143, 445, 993, 995, 1723, 3306, 3389, 5900,
-    8080, 8443, 23, 8000, 8888, 5432, 6379, 27017, 9200, 11211, 5000, 3000, 1433, 1521, 2049,
-    5060, 5985, 5984, 6443, 9000, 9090, 10000, 8081, 8008, 49152, 161, 389, 636, 873, 2375,
-    2376, 4444,
+    80, 443, 22, 21, 25, 53, 110, 111, 135, 139, 143, 445, 993, 995, 1723, 3306, 3389, 5900, 8080,
+    8443, 23, 8000, 8888, 5432, 6379, 27017, 9200, 11211, 5000, 3000, 1433, 1521, 2049, 5060, 5985,
+    5984, 6443, 9000, 9090, 10000, 8081, 8008, 49152, 161, 389, 636, 873, 2375, 2376, 4444,
 ];
 
 #[derive(Parser)]
@@ -150,12 +149,18 @@ fn load_nmap_top(n: usize) -> Option<Vec<u16>> {
         }
         let mut it = line.split_whitespace();
         let _name = it.next();
-        let (Some(pp), Some(fr)) = (it.next(), it.next()) else { continue };
-        let Some((port, proto)) = pp.split_once('/') else { continue };
+        let (Some(pp), Some(fr)) = (it.next(), it.next()) else {
+            continue;
+        };
+        let Some((port, proto)) = pp.split_once('/') else {
+            continue;
+        };
         if proto != "tcp" {
             continue;
         }
-        let (Ok(port), Ok(freq)) = (port.parse::<u16>(), fr.parse::<f64>()) else { continue };
+        let (Ok(port), Ok(freq)) = (port.parse::<u16>(), fr.parse::<f64>()) else {
+            continue;
+        };
         v.push((freq, port));
     }
     v.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
@@ -166,7 +171,11 @@ fn load_nmap_top(n: usize) -> Option<Vec<u16>> {
         .map(|(_, p)| p)
         .take(n)
         .collect();
-    if ports.is_empty() { None } else { Some(ports) }
+    if ports.is_empty() {
+        None
+    } else {
+        Some(ports)
+    }
 }
 
 /// Fallback approximation: well-known hot ports first, then the lowest port numbers.
@@ -259,20 +268,32 @@ async fn host_alive(ip: IpAddr, dur: Duration) -> bool {
             Err(_) => false,
         }
     });
-    futures::future::join_all(probes).await.into_iter().any(|x| x)
+    futures::future::join_all(probes)
+        .await
+        .into_iter()
+        .any(|x| x)
 }
 
 /// Estimate the round-trip time: an accepted or refused connection takes about one RTT.
 async fn measure_rtt(ip: IpAddr) -> Option<Duration> {
     let probes = [80u16, 443, 22, 53].map(|p| async move {
         let t = Instant::now();
-        match timeout(Duration::from_millis(2000), TcpStream::connect(SocketAddr::new(ip, p))).await {
+        match timeout(
+            Duration::from_millis(2000),
+            TcpStream::connect(SocketAddr::new(ip, p)),
+        )
+        .await
+        {
             Ok(Ok(_)) => Some(t.elapsed()),
             Ok(Err(e)) if e.kind() == ErrorKind::ConnectionRefused => Some(t.elapsed()),
             _ => None,
         }
     });
-    futures::future::join_all(probes).await.into_iter().flatten().min()
+    futures::future::join_all(probes)
+        .await
+        .into_iter()
+        .flatten()
+        .min()
 }
 
 async fn grab_banner(s: &mut TcpStream, port: u16) -> Option<String> {
@@ -305,7 +326,11 @@ async fn scan_port(ip: IpAddr, port: u16, cfg: Arc<Cfg>) -> (IpAddr, u16, State,
         match timeout(cfg.dur, TcpStream::connect(addr)).await {
             Ok(Ok(mut s)) => {
                 let _ = s.set_nodelay(true);
-                let b = if cfg.banner { grab_banner(&mut s, port).await } else { None };
+                let b = if cfg.banner {
+                    grab_banner(&mut s, port).await
+                } else {
+                    None
+                };
                 return (ip, port, State::Open, b);
             }
             // RST received: port is closed, no need to retry
@@ -439,7 +464,9 @@ async fn main() {
                 None => Duration::from_millis(1000),
             };
             if !args.json {
-                let shown = rtt.map(|r| format!("{r:.0?}")).unwrap_or_else(|| "n/a".to_string());
+                let shown = rtt
+                    .map(|r| format!("{r:.0?}"))
+                    .unwrap_or_else(|| "n/a".to_string());
                 eprintln!("measured RTT: {shown}, using timeout {auto:.0?}");
             }
             auto
@@ -484,17 +511,24 @@ async fn main() {
         );
     }
 
-    let cfg = Arc::new(Cfg { dur, retries: args.retries, banner: args.banner });
+    let cfg = Arc::new(Cfg {
+        dur,
+        retries: args.retries,
+        banner: args.banner,
+    });
     let mut phases: Vec<(String, Duration)> = Vec::new();
     let t0 = Instant::now();
-    let mut all =
-        run_pass(tasks, max_conc, cfg, "scan", args.max_rate, args.json).await;
+    let mut all = run_pass(tasks, max_conc, cfg, "scan", args.max_rate, args.json).await;
     phases.push(("scan".to_string(), t0.elapsed()));
 
     // Adaptive rescan rounds. Fast scans over the internet lose packets or hit rate limits,
     // which makes open/closed ports look "filtered". Each round retries only the filtered
     // ports with lower concurrency and a longer timeout, and stops once it stops helping.
-    let rounds = if args.no_rescan { 0 } else { args.rescan_rounds };
+    let rounds = if args.no_rescan {
+        0
+    } else {
+        args.rescan_rounds
+    };
     let (mut r_conc, mut r_dur) = (max_conc, dur);
     for round in 1..=rounds {
         let retry: Vec<(IpAddr, u16)> = all
@@ -527,11 +561,17 @@ async fn main() {
         }
         let before = retry.len();
         let t = Instant::now();
-        let cfg_r = Arc::new(Cfg { dur: r_dur, retries: 0, banner: args.banner });
+        let cfg_r = Arc::new(Cfg {
+            dur: r_dur,
+            retries: 0,
+            banner: args.banner,
+        });
         let second = run_pass(retry, r_conc, cfg_r, "rescan", None, args.json).await;
         phases.push((format!("rescan {round}"), t.elapsed()));
-        let map: HashMap<(IpAddr, u16), (State, Option<String>)> =
-            second.into_iter().map(|(ip, p, s, b)| ((ip, p), (s, b))).collect();
+        let map: HashMap<(IpAddr, u16), (State, Option<String>)> = second
+            .into_iter()
+            .map(|(ip, p, s, b)| ((ip, p), (s, b)))
+            .collect();
         for r in all.iter_mut() {
             if r.2 == State::Filtered {
                 if let Some((st, b)) = map.get(&(r.0, r.1)) {
@@ -606,15 +646,29 @@ async fn main() {
 
     let mut total_open = 0;
     for h in &out_hosts {
-        println!("\nHost: {}  ({} closed, {} filtered)", h.ip, h.closed, h.filtered);
+        println!(
+            "\nHost: {}  ({} closed, {} filtered)",
+            h.ip, h.closed, h.filtered
+        );
         // nmap-style: list filtered ports only when there are few of them
         let mut rows: Vec<(u16, &str, &str, &str)> = h
             .open
             .iter()
-            .map(|p| (p.port, p.state, p.service, p.banner.as_deref().unwrap_or("")))
+            .map(|p| {
+                (
+                    p.port,
+                    p.state,
+                    p.service,
+                    p.banner.as_deref().unwrap_or(""),
+                )
+            })
             .collect();
         if h.filtered <= 25 {
-            rows.extend(h.filtered_ports.iter().map(|&p| (p, "filtered", service_name(p), "")));
+            rows.extend(
+                h.filtered_ports
+                    .iter()
+                    .map(|&p| (p, "filtered", service_name(p), "")),
+            );
         }
         rows.sort_by_key(|r| r.0);
         if rows.is_empty() {
@@ -626,13 +680,26 @@ async fn main() {
             if state == "open" {
                 total_open += 1;
             }
-            println!("  {:<10}{:<10}{:<16}{}", format!("{port}/tcp"), state, service, banner);
+            println!(
+                "  {:<10}{:<10}{:<16}{}",
+                format!("{port}/tcp"),
+                state,
+                service,
+                banner
+            );
         }
     }
     let rate = total as f64 / phases[0].1.as_secs_f64().max(0.001);
     println!("\n{} hosts, {} open ports", ips.len(), total_open);
-    println!("Total time: {} (first pass {:.0} probes/s)", fmt_dur(elapsed), rate);
-    let breakdown: Vec<String> = phases.iter().map(|(n, d)| format!("{n} {}", fmt_dur(*d))).collect();
+    println!(
+        "Total time: {} (first pass {:.0} probes/s)",
+        fmt_dur(elapsed),
+        rate
+    );
+    let breakdown: Vec<String> = phases
+        .iter()
+        .map(|(n, d)| format!("{n} {}", fmt_dur(*d)))
+        .collect();
     println!("Phases: {}", breakdown.join(", "));
 }
 
@@ -647,12 +714,18 @@ mod tests {
 
     #[test]
     fn parses_ranges_and_lists() {
-        assert_eq!(parse_ports("22,80,100-102").unwrap(), vec![22, 80, 100, 101, 102]);
+        assert_eq!(
+            parse_ports("22,80,100-102").unwrap(),
+            vec![22, 80, 100, 101, 102]
+        );
     }
 
     #[test]
     fn dedups_and_sorts() {
-        assert_eq!(parse_ports("443,80,80,79-81").unwrap(), vec![79, 80, 81, 443]);
+        assert_eq!(
+            parse_ports("443,80,80,79-81").unwrap(),
+            vec![79, 80, 81, 443]
+        );
     }
 
     #[test]
@@ -688,7 +761,11 @@ mod tests {
     async fn detects_open_and_closed_port() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let open_port = listener.local_addr().unwrap().port();
-        let cfg = Arc::new(Cfg { dur: Duration::from_millis(500), retries: 0, banner: false });
+        let cfg = Arc::new(Cfg {
+            dur: Duration::from_millis(500),
+            retries: 0,
+            banner: false,
+        });
         let ip: IpAddr = "127.0.0.1".parse().unwrap();
 
         let (_, _, state, _) = scan_port(ip, open_port, cfg.clone()).await;
