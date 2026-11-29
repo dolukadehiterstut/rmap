@@ -17,6 +17,10 @@ Semantic Versioning.
 - An isolated `fuzz/` workspace with libFuzzer targets for target, port and TOML
   signature parsing, plus a reproduction guide. A pure `parse_literal` helper
   keeps fuzzing free of DNS/network access.
+- Tag-driven release pipeline that validates the tag against `Cargo.toml`,
+  re-runs all checks, builds four Unix artifacts with SHA256 checksums, creates
+  the GitHub Release idempotently and publishes via crates.io OIDC Trusted
+  Publishing. CI now also runs package validation.
 
 ## [0.3.0] - 2026-11-29
 

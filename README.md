@@ -52,6 +52,20 @@ cargo install --git https://github.com/dolukadehiterstut/rmap
 
 A checkout can still be built directly with `cargo build --release`.
 
+### Arch Linux (AUR)
+
+The `rmap-bin` package installs the official release binary into `/usr/bin/rmap`.
+Once it has been submitted to the AUR:
+
+```bash
+git clone https://aur.archlinux.org/rmap-bin.git
+cd rmap-bin
+makepkg -si
+```
+
+The package files are in [packaging/aur/](packaging/aur/); see
+[docs/aur.md](docs/aur.md) for the current submission status.
+
 ## Requirements
 
 - Rust **1.85.0+** to build or install from source (declared as `rust-version` in
@@ -267,6 +281,9 @@ cargo test --all-targets
 cargo build --release
 cargo package --list
 ```
+
+Maintainers: [docs/release.md](docs/release.md) describes the tag-driven
+release and OIDC publishing flow.
 
 Fuzz the parsers with the isolated workspace in [fuzz/](fuzz/README.md)
 (requires `cargo-fuzz` and nightly):

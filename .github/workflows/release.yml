@@ -6,14 +6,14 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  release:
-    name: publish crate and GitHub release
+  validate:
+    name: validate tag and crate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -22,23 +22,159 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.0
-      - name: Verify crate package
-        run: cargo publish --dry-run --locked
-      # Requires the CARGO_REGISTRY_TOKEN repository secret.
-      - name: Publish to crates.io
+          components: rustfmt,clippy
+      - name: Cache cargo artifacts
+        uses: Swatinem/rust-cache@v2.8.1
+      - name: Tag must match Cargo.toml version
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: cargo publish --locked
-      - name: Extract changelog section
+          TAG: ${{ github.ref_name }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          python3 - <<'PY'
+          import os, tomllib
+          version = tomllib.load(open("Cargo.toml", "rb"))["package"]["version"]
+          tag = os.environ["TAG"]
+          assert tag == f"v{version}", f"tag {tag!r} does not match Cargo.toml {version!r}"
+          print(f"validated {tag} == Cargo.toml {version}")
+          PY
+      - name: Format and lint
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --all-targets -- -D warnings
+      - name: Test and build
+        run: |
+          cargo test --all-targets
+          cargo build --release --locked
+      - name: Package validation
+        run: |
+          cargo package --list
+          cargo publish --dry-run --locked
+
+  build:
+    name: build ${{ matrix.target }}
+    needs: validate
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+          - target: x86_64-apple-darwin
+            os: macos-13
+          - target: aarch64-apple-darwin
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.0
+          targets: ${{ matrix.target }}
+      - name: Cache cargo artifacts
+        uses: Swatinem/rust-cache@v2.8.1
+        with:
+          key: ${{ matrix.target }}
+      - name: Build optimized binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package binary and SHA256 checksum
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          name="rmap-${version}-${TARGET}"
+          mkdir -p "dist/${name}" dist
+          cp "target/${TARGET}/release/rmap" "dist/${name}/rmap"
+          cp LICENSE README.md "dist/${name}/"
+          tar -czf "dist/${name}.tar.gz" -C dist "${name}"
+          python3 - "${name}.tar.gz" <<'PY'
+          import hashlib, sys
+          name = sys.argv[1]
+          digest = hashlib.sha256(open(f"dist/{name}", "rb").read()).hexdigest()
+          with open(f"dist/{name}.sha256", "w", encoding="utf-8") as handle:
+              handle.write(f"{digest}  {name}\n")
+          print(f"{digest}  {name}")
+          PY
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4.4.3
+        with:
+          name: rmap-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: create GitHub release and publish crate
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.0
+      - name: Download artifacts
+        uses: actions/download-artifact@v4.2.1
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Verify SHA256 checksums
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, sys
+          files = sorted(Path("dist").glob("*.sha256"))
+          assert files, "no checksum files were uploaded"
+          for sum_file in files:
+              expected, name = sum_file.read_text(encoding="utf-8").split()
+              actual = hashlib.sha256((sum_file.parent / name).read_bytes()).hexdigest()
+              assert actual == expected, f"checksum mismatch for {name}"
+              print(f"verified {name}")
+          PY
+      - name: Extract changelog section
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
           awk -v v="$version" '
             $0 ~ "^## \\[" v "\\]" { found=1; next }
             found && /^## \\[/ { exit }
             found { print }
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md
-      - name: Create GitHub release
+      - name: Create GitHub release (skip if it already exists)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists; skipping creation"
+          else
+            gh release create "$TAG" dist/*.tar.gz dist/*.sha256 \
+              --title "$TAG" --notes-file release-notes.md --verify-tag
+          fi
+      - name: Authenticate with crates.io via OIDC
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Publish crate to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          set -euo pipefail
+          if cargo publish --locked 2>&1 | tee /tmp/rmap-publish.log; then
+            echo "crate published"
+          elif grep -Eqi 'already exists|already been uploaded' /tmp/rmap-publish.log; then
+            echo "version already published; retry is safe"
+          else
+            echo "cargo publish failed" >&2
+            exit 1
+          fi

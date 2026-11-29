@@ -85,6 +85,8 @@ fn local_docs_and_demo_links_exist() {
         "docs/screenshot-service-detection.png",
         "docs/exit-codes.md",
         "docs/os-detection.md",
+        "docs/release.md",
+        "docs/aur.md",
     ];
     let readme = read("README.md");
     for path in paths {
@@ -288,6 +290,37 @@ fn release_assets_pin_version_and_publish_path() {
 }
 
 #[test]
+fn release_workflow_uses_oidc_and_checksums_without_hardcoded_tokens() {
+    let release = read(".github/workflows/release.yml");
+    for phrase in [
+        "validate tag and crate",
+        "tag == f\"v{version}\"",
+        "rust-lang/crates-io-auth-action@v1",
+        "id-token: write",
+        "sha256",
+        "gh release view",
+        "already exists",
+        "x86_64-unknown-linux-gnu",
+        "aarch64-apple-darwin",
+    ] {
+        assert!(
+            release.contains(phrase),
+            "release workflow missing {phrase:?}"
+        );
+    }
+    assert!(
+        !release.contains("CARGO_REGISTRY_TOKEN: ${{ secrets."),
+        "no hardcoded registry token secret is allowed"
+    );
+
+    let guide = read("docs/release.md");
+    assert!(guide.contains("Trusted Publishing"));
+    assert!(guide.contains("No API token is stored"));
+    let aur = read("docs/aur.md");
+    assert!(aur.contains("has **not** been submitted"));
+}
+
+#[test]
 fn readme_documents_adaptive_concurrency_flags() {
     let readme = read("README.md");
     assert!(readme.contains("--min-concurrency"));
@@ -398,6 +431,8 @@ fn ci_runs_all_required_checks() {
         "cargo deny check",
         "cargo audit",
         "cargo build --locked --release",
+        "cargo package --list",
+        "cargo publish --dry-run --locked",
     ] {
         assert!(ci.contains(command), "CI is missing {command:?}");
     }
