@@ -10,6 +10,7 @@ pub mod output;
 pub mod ports;
 pub mod probe;
 pub mod scan;
+pub mod service;
 pub mod target;
 pub mod util;
 

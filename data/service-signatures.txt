@@ -1,0 +1,22 @@
+# rmap service signatures (MIT License). Written for rmap; no external data.
+# Format: name|confidence|needle|version_marker|port ('-' means any port).
+# More specific signatures must come before generic ones.
+ssh|high|openssh_|openssh_|-
+ssh|high|ssh-|openssh_|-
+nginx|high|nginx|nginx/|-
+apache|high|apache|apache/|-
+iis|high|microsoft-iis/|microsoft-iis/|-
+vsftpd|high|vsftpd|vsftpd|-
+proftpd|high|proftpd|proftpd|-
+postfix|high|postfix|postfix|-
+sendmail|high|sendmail|sendmail|-
+mariadb|high|mariadb|mariadb|-
+mysql|high|mysql|mysql|-
+postgresql|high|postgresql|postgresql|-
+redis|high|redis_version|redis_version:|6379
+memcached|high|version |version |11211
+mongodb|high|mongodb|mongodb|-
+elasticsearch|high|elasticsearch|elasticsearch|-
+docker|high|docker|docker|-
+vnc|high|vnc|vnc|-
+http|medium|http/1.|http/|-
