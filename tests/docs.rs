@@ -46,6 +46,14 @@ fn readme_documents_adaptive_concurrency_flags() {
 }
 
 #[test]
+fn readme_documents_service_detection() {
+    let readme = read("README.md");
+    assert!(readme.contains("--service"));
+    assert!(readme.contains("Service/version detection"));
+    assert!(readme.contains("schema v2"));
+}
+
+#[test]
 fn ci_runs_all_required_checks() {
     let ci = read(".github/workflows/ci.yml");
     for command in [

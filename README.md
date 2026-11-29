@@ -23,7 +23,8 @@ Host: 45.33.32.156  (2 closed, 0 filtered)
 - Smart retries: only timed-out (filtered) ports are retried; RST (closed) returns immediately
 - Randomized scan order to spread load and reduce rate-limit / IDS triggers
 - Banner grabbing with a lightweight HTTP `HEAD` probe
-- Machine-readable `--json` output
+- Service/version detection from banners, with port-based fallback (`--service` forces active probes)
+- Machine-readable `--json` output (schema v2)
 - Automatically raises the file-descriptor limit on Unix
 
 ## Install
@@ -64,6 +65,7 @@ Options:
       --rescan-rounds <N>      Max adaptive rescan rounds [default: 3]
       --max-rate <N>           Limit first pass to N probes/second and cap adaptive growth
   -b, --banner                 Banner grabbing / HTTP probe
+      --service                Force active service probes without --banner
       --ping                   Host discovery before scanning
       --json                   JSON output
       --no-shuffle             Disable randomized scan order
@@ -74,8 +76,8 @@ Options:
 ```
 Host: 192.168.1.10  (1021 closed, 0 filtered)
   PORT      STATE   SERVICE          BANNER
-  22/tcp    open    ssh             SSH-2.0-OpenSSH_9.6
-  80/tcp    open    http-alt        Server: nginx
+  22/tcp    open    ssh 9.6         SSH-2.0-OpenSSH_9.6
+  80/tcp    open    nginx 1.25      Server: nginx/1.25
 ```
 
 <!-- TODO: replace with a real terminal screenshot or asciinema recording -->
@@ -85,7 +87,9 @@ Host: 192.168.1.10  (1021 closed, 0 filtered)
 `rmap` builds a list of `(ip, port)` pairs, shuffles it, and drives it through a bounded
 `buffer_unordered` stream so that at most *N* connections are in flight. Each probe is
 classified as **open** (handshake completes), **closed** (RST / connection refused) or
-**filtered** (timeout after retries). Every second, the adaptive controller halves
+**filtered** (timeout after retries). Open ports are matched against a small MIT-licensed
+signature table to identify a service and version; when nothing matches, the port number
+is used with low confidence. Every second, the adaptive controller halves
 concurrency when more than 10% of probes timed out and grows it by 10% after three
 clean windows, never below `--min-concurrency` or above `--max-rate` (the starting
 concurrency when `--max-rate` is absent).
@@ -108,7 +112,7 @@ This result measures loopback performance, not performance or accuracy on remote
 ## Roadmap
 
 - [ ] UDP scanning
-- [ ] Service/version detection with a probe database
+- [x] Minimal service/version detection (MIT signature set)
 - [ ] OS fingerprinting heuristics
 - [ ] IPv6 improvements, XML output
 
