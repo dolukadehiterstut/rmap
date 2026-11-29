@@ -7,6 +7,6 @@ async fn main() {
 
     if let Err(e) = rmap::run(args).await {
         eprintln!("{e}");
-        std::process::exit(1);
+        std::process::exit(e.exit_code());
     }
 }

@@ -88,13 +88,13 @@ fn duplicate_ports_are_deduplicated() {
 }
 
 #[test]
-fn invalid_port_specs_exit_with_code_1() {
+fn invalid_port_specs_exit_with_code_2() {
     for spec in ["abc", "100-50", "70000", "1-", "", ","] {
         let output = rmap(&["127.0.0.1", "-p", spec, "--json"]);
         assert_eq!(
             output.status.code(),
-            Some(1),
-            "port spec {spec:?} should exit 1"
+            Some(2),
+            "port spec {spec:?} should exit 2"
         );
         assert!(
             stderr(&output).contains("invalid port expression"),

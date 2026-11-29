@@ -179,12 +179,12 @@ listener; playback needs `asciinema` (`pip install asciinema`). Play it with
 
 | Code | Meaning |
 |------|---------|
-| `0` | Scan completed (open ports may be present or absent) |
-| `1` | Runtime error: bad port spec, unresolvable target, invalid `--probe-dir` or I/O failure |
-| `2` | Invalid CLI usage, reported by clap (unknown flag, missing target, bad value) |
+| `0` | Scan finished; the status says nothing about open ports |
+| `2` | Invalid argument: bad port spec, bad `--probe-dir`, or clap usage error |
+| `3` | Runtime failure: unresolvable target or I/O error |
 
-Open ports do not change the status; parse `--json` output for results. See
-[docs/exit-codes.md](docs/exit-codes.md).
+Read results from JSON, not from the status: `rmap ... --json > scan.json` then
+`jq '.hosts[0].open[].port' scan.json`. See [docs/exit-codes.md](docs/exit-codes.md).
 
 ## How it works
 

@@ -23,6 +23,7 @@ pub use scan::{ProbeResult, ScanConfig, State};
 pub use target::{normalize, resolve, MAX_CIDR_HOSTS};
 
 use std::{
+    fmt,
     net::IpAddr,
     sync::Arc,
     time::{Duration, Instant},
@@ -39,22 +40,49 @@ use crate::{
     udp::run_udp_pass,
 };
 
+/// Error category mapped to a CLI exit code: argument problems exit 2, real
+/// runtime failures exit 3. `0` means the scan finished, whatever it found.
+#[derive(Debug)]
+pub enum RunError {
+    Usage(String),
+    Runtime(String),
+}
+
+impl RunError {
+    pub fn exit_code(&self) -> i32 {
+        match self {
+            Self::Usage(_) => 2,
+            Self::Runtime(_) => 3,
+        }
+    }
+}
+
+impl fmt::Display for RunError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Usage(msg) | Self::Runtime(msg) => f.write_str(msg),
+        }
+    }
+}
+
+impl std::error::Error for RunError {}
+
 /// Run a scan described by parsed CLI arguments.
 ///
-/// Returns an error for invalid port specs or when no target could be
-/// resolved; the caller is responsible for printing it and exiting non-zero.
-pub async fn run(args: Args) -> Result<(), String> {
+/// Returns an error for invalid arguments or runtime failures; the binary maps
+/// them to exit codes 2 and 3 respectively via [`RunError::exit_code`].
+pub async fn run(args: Args) -> Result<(), RunError> {
     // Raise the file-descriptor limit (required for high concurrency)
     let max_conc = util::effective_concurrency(args.concurrency);
 
     // Port selection: --all > --top > -p > default (top 1000, like nmap)
-    let ports = ports::select_ports(args.all, args.top, args.ports.as_deref())?;
+    let ports =
+        ports::select_ports(args.all, args.top, args.ports.as_deref()).map_err(RunError::Usage)?;
 
     // Service signatures: user files are loaded before the embedded table.
     let detector = match args.probe_dir.as_deref() {
-        Some(dir) => {
-            Detector::with_dir(dir).map_err(|e| format!("invalid --probe-dir {dir}: {e}"))?
-        }
+        Some(dir) => Detector::with_dir(dir)
+            .map_err(|e| RunError::Usage(format!("invalid --probe-dir {dir}: {e}")))?,
         None => Detector::embedded().clone(),
     };
 
@@ -70,7 +98,7 @@ pub async fn run(args: Args) -> Result<(), String> {
     ips.sort_unstable();
     ips.dedup();
     if ips.is_empty() {
-        return Err("no hosts to scan".to_string());
+        return Err(RunError::Runtime("no hosts to scan".to_string()));
     }
     // IPv6 paths are less forgiving of bursts than IPv4 loopback/LAN scans.
     let ipv6 = ips.iter().any(IpAddr::is_ipv6);

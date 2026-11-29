@@ -153,6 +153,20 @@ fn readme_documents_service_detection() {
 }
 
 #[test]
+fn exit_code_contract_is_documented_and_tested() {
+    let readme = read("README.md");
+    for code in ["| `0` |", "| `2` |", "| `3` |"] {
+        assert!(readme.contains(code), "exit code row missing: {code}");
+    }
+    assert!(!readme.contains("| `1` |"), "stale exit code 1 row");
+    assert!(readme.contains("jq '.hosts[0].open[].port'"));
+    assert!(read("docs/exit-codes.md").contains("tests/exit_codes.rs"));
+    assert!(Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/exit_codes.rs")
+        .exists());
+}
+
+#[test]
 fn readme_has_a_machine_readable_json_example() {
     let readme = read("README.md");
     for field in [

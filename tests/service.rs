@@ -180,7 +180,7 @@ fn invalid_probe_dir_is_reported_before_scanning() {
         BAD_PROBE_DIR,
         "--json",
     ]);
-    assert!(!output.status.success());
+    assert_eq!(output.status.code(), Some(2));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("invalid --probe-dir"), "{stderr}");
     assert!(stderr.contains("invalid match regex"), "{stderr}");
