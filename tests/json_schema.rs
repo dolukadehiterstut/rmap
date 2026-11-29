@@ -1,5 +1,6 @@
 //! Contract tests for the JSON output documented in `docs/json-schema.md`.
 
+use std::io::Write;
 use std::net::TcpListener;
 use std::process::Command;
 
@@ -50,9 +51,9 @@ fn assert_key_order(raw: &str, keys: &[&str]) {
 }
 
 #[test]
-fn schema_version_is_one() {
+fn schema_version_is_two() {
     let (_, json) = scan_open_port();
-    assert_eq!(json["schema_version"], "1");
+    assert_eq!(json["schema_version"], "2");
 }
 
 #[test]
@@ -77,7 +78,17 @@ fn host_and_port_keys_are_in_documented_order() {
         &raw,
         &["ip", "open", "closed", "filtered", "filtered_ports"],
     );
-    assert_key_order(&raw, &["port", "state", "service", "banner"]);
+    assert_key_order(
+        &raw,
+        &[
+            "port",
+            "state",
+            "service",
+            "version",
+            "confidence",
+            "banner",
+        ],
+    );
 
     let host = &json["hosts"][0];
     assert!(host["ip"].is_string());
@@ -90,6 +101,8 @@ fn host_and_port_keys_are_in_documented_order() {
     assert!(open["port"].is_u64());
     assert_eq!(open["state"], "open");
     assert!(open["service"].is_string());
+    assert!(open["version"].is_null() || open["version"].is_string());
+    assert!(open["confidence"].is_null() || open["confidence"].is_string());
     assert!(open["banner"].is_null() || open["banner"].is_string());
 }
 
@@ -100,4 +113,43 @@ fn top_level_types_are_stable() {
     assert!(json["ports_per_host"].is_u64());
     assert!(json["duration_ms"].is_u64());
     assert!(json["hosts"].is_array());
+}
+
+#[test]
+fn detected_service_fields_are_populated_with_banner() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind test listener");
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        socket.write_all(b"SSH-2.0-OpenSSH_9.6\r\n").unwrap();
+    });
+
+    let output = Command::new(env!("CARGO_BIN_EXE_rmap"))
+        .args([
+            "127.0.0.1",
+            "-p",
+            &port.to_string(),
+            "-t",
+            "500",
+            "-c",
+            "1",
+            "--no-rescan",
+            "--no-shuffle",
+            "-b",
+            "--json",
+        ])
+        .output()
+        .expect("run rmap");
+    server.join().unwrap();
+
+    assert!(
+        output.status.success(),
+        "rmap failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let json: Value = serde_json::from_slice(&output.stdout).expect("valid JSON");
+    let open = &json["hosts"][0]["open"][0];
+    assert_eq!(open["service"], "ssh");
+    assert_eq!(open["version"], "9.6");
+    assert_eq!(open["confidence"], "high");
 }

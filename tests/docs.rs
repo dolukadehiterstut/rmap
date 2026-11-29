@@ -30,9 +30,11 @@ fn legal_notice_and_security_link_are_preserved() {
 #[test]
 fn json_schema_doc_matches_the_current_version() {
     let doc = read("docs/json-schema.md");
-    assert!(doc.contains("\"schema_version\": \"1\""));
+    assert!(doc.contains("\"schema_version\": \"2\""));
     assert!(doc.contains("hosts_scanned"));
     assert!(doc.contains("filtered_ports"));
+    assert!(doc.contains("`hosts[].open[].version`"));
+    assert!(doc.contains("`hosts[].open[].confidence`"));
 }
 
 #[test]
