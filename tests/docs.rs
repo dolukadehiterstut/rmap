@@ -135,7 +135,7 @@ fn benchmark_doc_reports_real_measurements() {
     assert!(readme.contains("2026-11-29"));
     assert!(readme.contains("outside our control"));
     assert!(readme.contains("VPS measurement"));
-    assert!(readme.contains("0.2538 s") && readme.contains("0.1263 s"));
+    assert!(readme.contains("0.2572 s") && readme.contains("0.1230 s"));
     assert!(!readme.contains("TBD"), "README still has benchmark TBDs");
 
     let bench = read("docs/benchmark.md");
@@ -211,6 +211,8 @@ fn benchmark_harness_is_present_and_fail_closed() {
         "benchmarks/scripts/run_benchmark.py",
         "benchmarks/scripts/compare-results.py",
         "benchmarks/scripts/summarize.py",
+        "benchmarks/scripts/udp_ns_probe.sh",
+        "benchmarks/scripts/udp_accuracy.py",
         "benchmarks/results/.gitkeep",
     ] {
         assert!(root.join(path).exists(), "missing benchmark file {path}");
@@ -243,6 +245,8 @@ fn benchmark_harness_is_present_and_fail_closed() {
         "getrusage",
         "open_accuracy",
         "filtered_behaviour",
+        "precision",
+        "recall",
     ] {
         assert!(runner.contains(phrase), "runner is missing {phrase:?}");
     }
@@ -282,21 +286,28 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "no placeholder targets in the public runner"
     );
     assert!(
-        runner.contains("no independent"),
-        "accuracy limits must be stated"
+        runner.contains("oracle_probe"),
+        "independent oracle must be present"
     );
+    for metric in ["false_positive", "false_negative", "precision", "recall"] {
+        assert!(
+            runner.contains(metric),
+            "public runner is missing {metric:?}"
+        );
+    }
 
     let guide = read("benchmarks/README.md");
     assert!(guide.contains("Public authorized targets"));
-    assert!(guide.contains("accuracy is not"));
+    assert!(guide.contains("independent stdlib"));
+    assert!(guide.contains("UDP accuracy fixtures"));
     for path in [
         "benchmarks/scenarios/public/scanme-nmap.toml",
         "benchmarks/scenarios/public/juice-shop.toml",
-        "benchmarks/evidence/scanme-nmap-20261129T2252Z.json",
-        "benchmarks/evidence/scanme-nmap-20261129T2252Z.md",
-        "benchmarks/evidence/juice-shop-20261129T2252Z.json",
-        "benchmarks/evidence/juice-shop-20261129T2252Z.md",
-        "benchmarks/evidence/test-run-20261129T2253Z.log",
+        "benchmarks/evidence/scanme-nmap-20261129T2305Z.json",
+        "benchmarks/evidence/scanme-nmap-20261129T2305Z.md",
+        "benchmarks/evidence/juice-shop-20261129T2305Z.json",
+        "benchmarks/evidence/juice-shop-20261129T2305Z.md",
+        "benchmarks/evidence/test-run-20261129T2308Z.log",
     ] {
         assert!(root.join(path).exists(), "missing evidence file {path}");
     }
@@ -305,12 +316,21 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
     for link in [
         "https://nmap.org/book/man.html",
         "https://owasp.org/www-project-juice-shop/",
-        "benchmarks/evidence/scanme-nmap-20261129T2252Z.json",
-        "benchmarks/evidence/juice-shop-20261129T2252Z.json",
-        "benchmarks/evidence/test-run-20261129T2253Z.log",
+        "benchmarks/evidence/scanme-nmap-20261129T2305Z.json",
+        "benchmarks/evidence/juice-shop-20261129T2305Z.json",
+        "benchmarks/evidence/test-run-20261129T2308Z.log",
         "passed, 0 failed",
     ] {
         assert!(readme.contains(link), "README is missing {link:?}");
+    }
+    for phrase in [
+        "False positives",
+        "False negatives",
+        "Precision | Recall",
+        "independent TCP oracle",
+        "161 passed, 0 failed",
+    ] {
+        assert!(readme.contains(phrase), "README is missing {phrase:?}");
     }
     for scenario in ["scanme-nmap.toml", "juice-shop.toml"] {
         let data = read(&format!("benchmarks/scenarios/public/{scenario}"));
@@ -322,6 +342,59 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
             data.contains("permission_url"),
             "{scenario} has no permission source"
         );
+    }
+}
+
+#[test]
+fn udp_accuracy_evidence_is_isolated_and_documented() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for path in [
+        "benchmarks/scripts/udp_ns_probe.sh",
+        "benchmarks/scripts/udp_accuracy.py",
+        "tests/udp_accuracy.rs",
+        "benchmarks/evidence/udp-accuracy-20261129T2305Z.json",
+        "benchmarks/evidence/udp-accuracy-20261129T2305Z.md",
+    ] {
+        assert!(root.join(path).exists(), "missing UDP evidence file {path}");
+    }
+
+    let script = read("benchmarks/scripts/udp_ns_probe.sh");
+    for phrase in [
+        "unshare -Urn",
+        "iptables -A INPUT -p udp",
+        "-j DROP",
+        "UDP_PORTS_FILE",
+    ] {
+        assert!(script.contains(phrase), "UDP fixture is missing {phrase:?}");
+    }
+    assert!(
+        !script.contains("iptables -F"),
+        "isolated fixture must never flush host firewall rules"
+    );
+    let runner = read("benchmarks/scripts/udp_accuracy.py");
+    for phrase in ["unshare", "confusion", "open|filtered", "precision"] {
+        assert!(runner.contains(phrase), "UDP runner is missing {phrase:?}");
+    }
+
+    let test = read("tests/udp_accuracy.rs");
+    for name in [
+        "open_udp_service_is_reported_open",
+        "closed_udp_port_is_reported_closed",
+        "firewall_dropped_udp_packets_are_reported_open_filtered",
+    ] {
+        assert!(test.contains(name), "UDP test suite is missing {name:?}");
+    }
+
+    let readme = read("README.md");
+    for phrase in [
+        "UDP accuracy: open, closed and firewall-dropped packets",
+        "loopback socket replies",
+        "ICMP port-unreachable",
+        "host firewall is never",
+        "3/3 fixtures classified correctly",
+        "benchmarks/evidence/udp-accuracy-20261129T2305Z.json",
+    ] {
+        assert!(readme.contains(phrase), "README is missing {phrase:?}");
     }
 }
 

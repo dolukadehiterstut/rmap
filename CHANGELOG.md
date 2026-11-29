@@ -16,7 +16,12 @@ Semantic Versioning.
   generated Markdown reports. Remote scenarios are fail-closed and outside CI.
 - An allowlisted public-target runner with committed JSON/Markdown evidence and
   a full test log, documenting timing and cross-tool agreement on Nmap's
-  `scanme.nmap.org` and OWASP Juice Shop without claiming accuracy.
+  `scanme.nmap.org` and OWASP Juice Shop against an independent TCP-connect
+  oracle: TP/FP/FN/TN, precision, recall and accuracy are reported with their
+  same-network-path caveat.
+- UDP accuracy fixtures and evidence covering an open service, a closed port and
+  a firewall-drop in an isolated `unshare -Urn` netns; the host firewall is
+  never modified and rmap stays unprivileged.
 - An isolated `fuzz/` workspace with libFuzzer targets for target, port and TOML
   signature parsing, plus a reproduction guide. A pure `parse_literal` helper
   keeps fuzzing free of DNS/network access.

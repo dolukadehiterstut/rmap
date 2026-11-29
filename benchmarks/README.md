@@ -64,10 +64,12 @@ For every run the runner records wall time (`perf_counter`, process startup
 included), CPU seconds (`getrusage(RUSAGE_CHILDREN)` delta), peak child RSS,
 open ports and filtered ports. From the open/filtered sets and the scenario's
 ground truth it computes true positives, false positives, false negatives,
-accuracy and filtered-port agreement. Summary statistics are median and p95
-nearest-rank; every individual run is retained in JSON, so no cherry-picking is
-possible. Environment (OS, Python, CPU count, `rmap --version`, `nmap --version`)
-and the exact commands are included in the result file.
+true negatives, precision, recall and accuracy (`score()` / `confusion()`).
+Summary statistics are median and p95 nearest-rank; every individual run is
+retained in JSON, so no cherry-picking is possible. Environment (OS, Python,
+CPU count, `rmap --version`, `nmap --version`) and the exact commands are
+included in the result file. The filtered-port agreement is reported alongside
+the accuracy table, since silent filtered ports are a separate behaviour.
 
 ## Reports
 
@@ -98,12 +100,37 @@ and `demo.owasp-juice.shop` ([OWASP's guinea pig](https://owasp.org/www-project-
 Each scenario must carry the matching `permission_url`, set `authorized = true`,
 stay under concurrency 200, and pass a live HTTP(S) authorization-marker check
 before the first packet. Scans are TCP connect only, with a small port list and
-no service payloads. Cross-tool agreement is reported; **accuracy is not**
-because nobody verifies every port of a third-party host.
+no service payloads. Accuracy is computed against an **independent stdlib
+`socket.create_connection` oracle** to the resolved IPv4 address: TP/FP/FN/TN,
+precision, recall and accuracy are reported per tool for the open and filtered
+classes. The oracle observes the same network path, not host-local config, so
+these figures are measured agreement with that probe rather than universal
+accuracy. Cross-tool agreement is reported separately.
 
 Dated JSON + Markdown evidence for both hosts is committed in `evidence/` and
 linked from the README. Re-running the script writes new timestamped files;
 only runs you are willing to publish should be committed.
+
+## UDP accuracy fixtures
+
+The UDP accuracy runner builds three fixtures with known ground truth inside a
+throwaway `unshare -Urn` user/network namespace:
+
+```bash
+./benchmarks/scripts/udp_accuracy.py --root .
+cargo test --test udp_accuracy
+```
+
+- **open**: a loopback UDP socket replies to the probe (`open` + banner);
+- **closed**: an unbound port returns ICMP port-unreachable (`closed`);
+- **firewall drop**: `iptables -A INPUT -p udp --dport <port> -j DROP` in the
+  child namespace only, so the host firewall is untouched and rmap stays
+  unprivileged (`open|filtered`).
+
+`udp_ns_probe.sh` is the isolated fixture script; `udp_accuracy.py` writes dated
+JSON + Markdown evidence with per-class TP/FP/FN/TN/precision/recall. A silence
+over UDP cannot distinguish open from firewalled without a response, so
+`open|filtered` is the expected conservative state for the DROP fixture.
 
 ## Limitations
 

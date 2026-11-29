@@ -74,17 +74,21 @@ def p95(values: list[float]) -> float | None:
     return ordered[max(0, -(-len(ordered) * 95 // 100) - 1)]
 
 
-def score(expected: list[int], detected: list[int]) -> dict:
+def score(expected: list[int], detected: list[int], universe: list[int] | None = None) -> dict:
     expected_set, detected_set = set(expected), set(detected)
     tp = len(expected_set & detected_set)
     fp = len(detected_set - expected_set)
     fn = len(expected_set - detected_set)
-    total = tp + fp + fn
+    all_ports = set(universe) if universe is not None else expected_set | detected_set
+    tn = len(all_ports - expected_set - detected_set)
     return {
         "true_positive": tp,
         "false_positive": fp,
         "false_negative": fn,
-        "accuracy": round(tp / total, 4) if total else None,
+        "true_negative": tn,
+        "precision": round(tp / (tp + fp), 4) if tp + fp else None,
+        "recall": round(tp / (tp + fn), 4) if tp + fn else None,
+        "accuracy": round((tp + tn) / len(all_ports), 4) if all_ports else None,
     }
 
 
@@ -210,7 +214,13 @@ def run_once(
     }
 
 
-def summarise(tool: str, runs: list[dict], expected_open: list[int], expected_filtered: list[int]) -> dict:
+def summarise(
+    tool: str,
+    runs: list[dict],
+    expected_open: list[int],
+    expected_filtered: list[int],
+    universe: list[int],
+) -> dict:
     times = [run["seconds"] for run in runs]
     cpus = [run["cpu_seconds"] for run in runs]
     detected_open = sorted({port for run in runs for port in run["open_ports"]})
@@ -223,9 +233,9 @@ def summarise(tool: str, runs: list[dict], expected_open: list[int], expected_fi
         "median_cpu_seconds": round(median(cpus) or 0, 4),
         "peak_child_rss_kb": max(run["peak_child_rss_kb"] for run in runs),
         "open_ports": detected_open,
-        "open_accuracy": score(expected_open, detected_open),
+        "open_accuracy": score(expected_open, detected_open, universe),
         "filtered_ports": detected_filtered,
-        "filtered_behaviour": score(expected_filtered, detected_filtered),
+        "filtered_behaviour": score(expected_filtered, detected_filtered, universe),
     }
 
 
@@ -348,6 +358,7 @@ def main() -> None:
             [run for run in all_runs if run["tool"] == tool],
             expected_open,
             expected_filtered,
+            ports,
         )
         for tool in ("rmap", "nmap")
     }

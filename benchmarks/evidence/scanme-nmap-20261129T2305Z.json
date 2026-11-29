@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T22:52:53+00:00",
+  "generated_at": "2026-11-29T23:05:25+00:00",
   "kind": "public-authorized-connect-scan",
   "target": "scanme.nmap.org",
   "resolved_ip": "45.33.32.156",
@@ -12,7 +12,7 @@
     "http_status": 200,
     "page_title": "Go ahead and ScanMe!",
     "marker": "go ahead and scanme",
-    "checked_at": "2026-11-29T22:52:50+00:00"
+    "checked_at": "2026-11-29T23:05:20+00:00"
   },
   "commands": {
     "rmap": "rmap scanme.nmap.org -p 22,80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
@@ -38,9 +38,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap scanme.nmap.org -p 22,80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.2474,
-      "cpu_seconds": 0.0254,
-      "peak_child_rss_kb": 29716,
+      "seconds": 0.2514,
+      "cpu_seconds": 0.031,
+      "peak_child_rss_kb": 30128,
       "open_ports": [
         22,
         80
@@ -51,9 +51,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap scanme.nmap.org -p 22,80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.2482,
-      "cpu_seconds": 0.0213,
-      "peak_child_rss_kb": 29716,
+      "seconds": 0.2572,
+      "cpu_seconds": 0.0327,
+      "peak_child_rss_kb": 30128,
       "open_ports": [
         22,
         80
@@ -64,9 +64,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap scanme.nmap.org -p 22,80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.2538,
-      "cpu_seconds": 0.0251,
-      "peak_child_rss_kb": 29716,
+      "seconds": 0.2612,
+      "cpu_seconds": 0.0308,
+      "peak_child_rss_kb": 30128,
       "open_ports": [
         22,
         80
@@ -77,9 +77,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap scanme.nmap.org -p 22,80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.2565,
-      "cpu_seconds": 0.0254,
-      "peak_child_rss_kb": 29716,
+      "seconds": 0.243,
+      "cpu_seconds": 0.0159,
+      "peak_child_rss_kb": 30128,
       "open_ports": [
         22,
         80
@@ -90,9 +90,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap scanme.nmap.org -p 22,80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.255,
-      "cpu_seconds": 0.0251,
-      "peak_child_rss_kb": 29716,
+      "seconds": 0.2626,
+      "cpu_seconds": 0.0301,
+      "peak_child_rss_kb": 30128,
       "open_ports": [
         22,
         80
@@ -102,10 +102,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-d9bqhjfv/nmap-1.xml",
-      "seconds": 0.2674,
-      "cpu_seconds": 0.033,
-      "peak_child_rss_kb": 29716,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-r6eqel0a/nmap-1.xml",
+      "seconds": 0.2777,
+      "cpu_seconds": 0.0437,
+      "peak_child_rss_kb": 30256,
       "open_ports": [
         22,
         80
@@ -115,10 +115,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-d9bqhjfv/nmap-2.xml",
-      "seconds": 0.2472,
-      "cpu_seconds": 0.0251,
-      "peak_child_rss_kb": 29716,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-r6eqel0a/nmap-2.xml",
+      "seconds": 0.5183,
+      "cpu_seconds": 0.0472,
+      "peak_child_rss_kb": 30256,
       "open_ports": [
         22,
         80
@@ -128,10 +128,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-d9bqhjfv/nmap-3.xml",
-      "seconds": 0.2635,
-      "cpu_seconds": 0.0293,
-      "peak_child_rss_kb": 29716,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-r6eqel0a/nmap-3.xml",
+      "seconds": 0.2797,
+      "cpu_seconds": 0.0471,
+      "peak_child_rss_kb": 30256,
       "open_ports": [
         22,
         80
@@ -141,10 +141,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-d9bqhjfv/nmap-4.xml",
-      "seconds": 0.2625,
-      "cpu_seconds": 0.0287,
-      "peak_child_rss_kb": 29716,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-r6eqel0a/nmap-4.xml",
+      "seconds": 0.2812,
+      "cpu_seconds": 0.0462,
+      "peak_child_rss_kb": 30256,
       "open_ports": [
         22,
         80
@@ -154,10 +154,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-d9bqhjfv/nmap-5.xml",
-      "seconds": 0.2692,
-      "cpu_seconds": 0.0389,
-      "peak_child_rss_kb": 29716,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 22,80,443,8080 scanme.nmap.org -oX /tmp/rmap-public-bench-r6eqel0a/nmap-5.xml",
+      "seconds": 0.2772,
+      "cpu_seconds": 0.0454,
+      "peak_child_rss_kb": 30256,
       "open_ports": [
         22,
         80
@@ -169,10 +169,10 @@
   "summary": {
     "rmap": {
       "runs": 5,
-      "median_seconds": 0.2538,
-      "p95_seconds": 0.2565,
-      "median_cpu_seconds": 0.0251,
-      "peak_child_rss_kb": 29716,
+      "median_seconds": 0.2572,
+      "p95_seconds": 0.2626,
+      "median_cpu_seconds": 0.0308,
+      "peak_child_rss_kb": 30128,
       "open_ports": [
         22,
         80
@@ -182,10 +182,10 @@
     },
     "nmap": {
       "runs": 5,
-      "median_seconds": 0.2635,
-      "p95_seconds": 0.2692,
-      "median_cpu_seconds": 0.0293,
-      "peak_child_rss_kb": 29716,
+      "median_seconds": 0.2797,
+      "p95_seconds": 0.5183,
+      "median_cpu_seconds": 0.0462,
+      "peak_child_rss_kb": 30256,
       "open_ports": [
         22,
         80
@@ -194,13 +194,73 @@
       "all_runs_agree": true
     }
   },
+  "ground_truth": {
+    "method": "python stdlib socket.create_connection (independent of rmap and nmap)",
+    "target_ip": "45.33.32.156",
+    "states": {
+      "22": "open",
+      "80": "open",
+      "443": "closed",
+      "8080": "closed"
+    }
+  },
+  "accuracy": {
+    "rmap": {
+      "open": {
+        "ground_truth_count": 2,
+        "detected_count": 2,
+        "true_positive": 2,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "filtered": {
+        "ground_truth_count": 0,
+        "detected_count": 0,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 4,
+        "precision": null,
+        "recall": null,
+        "accuracy": 1.0
+      }
+    },
+    "nmap": {
+      "open": {
+        "ground_truth_count": 2,
+        "detected_count": 2,
+        "true_positive": 2,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "filtered": {
+        "ground_truth_count": 0,
+        "detected_count": 0,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 4,
+        "precision": null,
+        "recall": null,
+        "accuracy": 1.0
+      }
+    }
+  },
   "comparison": {
-    "median_time_ratio_rmap_over_nmap": 0.9632,
+    "median_time_ratio_rmap_over_nmap": 0.9196,
     "open_sets_agree": true,
     "filtered_sets_agree": true
   },
   "limitations": [
-    "Cross-tool agreement is not ground truth; accuracy is not reported.",
+    "Accuracy is measured against an independent TCP-connect oracle from the same network path, not host-local configuration.",
     "Peak child RSS is a cumulative high-water mark for all child processes.",
     "Timings are a dated observation on one network path, not a general claim."
   ]

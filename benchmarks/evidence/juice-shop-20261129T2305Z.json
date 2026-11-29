@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T22:52:59+00:00",
+  "generated_at": "2026-11-29T23:05:31+00:00",
   "kind": "public-authorized-connect-scan",
   "target": "demo.owasp-juice.shop",
   "resolved_ip": "81.169.145.156",
@@ -12,7 +12,7 @@
     "http_status": 200,
     "page_title": "OWASP Juice Shop",
     "marker": "owasp juice shop",
-    "checked_at": "2026-11-29T22:52:58+00:00"
+    "checked_at": "2026-11-29T23:05:29+00:00"
   },
   "commands": {
     "rmap": "rmap demo.owasp-juice.shop -p 80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
@@ -38,9 +38,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap demo.owasp-juice.shop -p 80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.1261,
-      "cpu_seconds": 0.0258,
-      "peak_child_rss_kb": 30056,
+      "seconds": 0.123,
+      "cpu_seconds": 0.0276,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -52,9 +52,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap demo.owasp-juice.shop -p 80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.1178,
-      "cpu_seconds": 0.0211,
-      "peak_child_rss_kb": 30056,
+      "seconds": 0.1125,
+      "cpu_seconds": 0.0124,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -66,9 +66,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap demo.owasp-juice.shop -p 80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.1347,
-      "cpu_seconds": 0.0264,
-      "peak_child_rss_kb": 30056,
+      "seconds": 0.1232,
+      "cpu_seconds": 0.0269,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -80,9 +80,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap demo.owasp-juice.shop -p 80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.1277,
-      "cpu_seconds": 0.0262,
-      "peak_child_rss_kb": 30056,
+      "seconds": 0.1214,
+      "cpu_seconds": 0.0289,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -94,9 +94,9 @@
     {
       "tool": "rmap",
       "command": "/home/unxoly/Desktop/projects/rmap/target/release/rmap demo.owasp-juice.shop -p 80,443,8080 -t 1500 -c 100 --no-rescan --no-shuffle --json",
-      "seconds": 0.1263,
-      "cpu_seconds": 0.0261,
-      "peak_child_rss_kb": 30056,
+      "seconds": 0.1243,
+      "cpu_seconds": 0.028,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -107,10 +107,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-_ngzck0b/nmap-1.xml",
-      "seconds": 0.1417,
-      "cpu_seconds": 0.0378,
-      "peak_child_rss_kb": 30056,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-1d9h8ayf/nmap-1.xml",
+      "seconds": 0.1631,
+      "cpu_seconds": 0.0609,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -121,10 +121,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-_ngzck0b/nmap-2.xml",
-      "seconds": 0.1279,
-      "cpu_seconds": 0.0227,
-      "peak_child_rss_kb": 30056,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-1d9h8ayf/nmap-2.xml",
+      "seconds": 0.1422,
+      "cpu_seconds": 0.0416,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -135,10 +135,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-_ngzck0b/nmap-3.xml",
-      "seconds": 0.1477,
-      "cpu_seconds": 0.0481,
-      "peak_child_rss_kb": 30056,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-1d9h8ayf/nmap-3.xml",
+      "seconds": 0.1463,
+      "cpu_seconds": 0.0456,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -149,10 +149,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-_ngzck0b/nmap-4.xml",
-      "seconds": 0.1495,
-      "cpu_seconds": 0.0388,
-      "peak_child_rss_kb": 30056,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-1d9h8ayf/nmap-4.xml",
+      "seconds": 0.16,
+      "cpu_seconds": 0.0472,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -163,10 +163,10 @@
     },
     {
       "tool": "nmap",
-      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-_ngzck0b/nmap-5.xml",
-      "seconds": 0.1323,
-      "cpu_seconds": 0.028,
-      "peak_child_rss_kb": 30056,
+      "command": "/usr/bin/nmap -n -Pn -sT -p 80,443,8080 demo.owasp-juice.shop -oX /tmp/rmap-public-bench-1d9h8ayf/nmap-5.xml",
+      "seconds": 0.1513,
+      "cpu_seconds": 0.0443,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -179,10 +179,10 @@
   "summary": {
     "rmap": {
       "runs": 5,
-      "median_seconds": 0.1263,
-      "p95_seconds": 0.1347,
-      "median_cpu_seconds": 0.0261,
-      "peak_child_rss_kb": 30056,
+      "median_seconds": 0.123,
+      "p95_seconds": 0.1243,
+      "median_cpu_seconds": 0.0276,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -193,10 +193,10 @@
     },
     "nmap": {
       "runs": 5,
-      "median_seconds": 0.1417,
-      "p95_seconds": 0.1495,
-      "median_cpu_seconds": 0.0378,
-      "peak_child_rss_kb": 30056,
+      "median_seconds": 0.1513,
+      "p95_seconds": 0.1631,
+      "median_cpu_seconds": 0.0456,
+      "peak_child_rss_kb": 30344,
       "open_ports": [
         80,
         443,
@@ -206,13 +206,72 @@
       "all_runs_agree": true
     }
   },
+  "ground_truth": {
+    "method": "python stdlib socket.create_connection (independent of rmap and nmap)",
+    "target_ip": "81.169.145.156",
+    "states": {
+      "80": "open",
+      "443": "open",
+      "8080": "open"
+    }
+  },
+  "accuracy": {
+    "rmap": {
+      "open": {
+        "ground_truth_count": 3,
+        "detected_count": 3,
+        "true_positive": 3,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "filtered": {
+        "ground_truth_count": 0,
+        "detected_count": 0,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 3,
+        "precision": null,
+        "recall": null,
+        "accuracy": 1.0
+      }
+    },
+    "nmap": {
+      "open": {
+        "ground_truth_count": 3,
+        "detected_count": 3,
+        "true_positive": 3,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "accuracy": 1.0
+      },
+      "filtered": {
+        "ground_truth_count": 0,
+        "detected_count": 0,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 3,
+        "precision": null,
+        "recall": null,
+        "accuracy": 1.0
+      }
+    }
+  },
   "comparison": {
-    "median_time_ratio_rmap_over_nmap": 0.8913,
+    "median_time_ratio_rmap_over_nmap": 0.813,
     "open_sets_agree": true,
     "filtered_sets_agree": true
   },
   "limitations": [
-    "Cross-tool agreement is not ground truth; accuracy is not reported.",
+    "Accuracy is measured against an independent TCP-connect oracle from the same network path, not host-local configuration.",
     "Peak child RSS is a cumulative high-water mark for all child processes.",
     "Timings are a dated observation on one network path, not a general claim."
   ]

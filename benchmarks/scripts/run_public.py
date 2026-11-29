@@ -7,8 +7,8 @@ This is deliberately narrower than ``run_benchmark.py``:
 * every scenario must carry the permission URL used to justify the scan;
 * a live HTTP(S) authorization marker is verified before scanning;
 * only TCP connect scans with a small port set are sent (no payloads);
-* cross-tool agreement is reported, never "accuracy": we have no independent
-  ground truth for every port of a third-party host.
+* accuracy is computed against an independent stdlib TCP-connect oracle, with
+  the limitation that it observes the same network path, not host config.
 
 Results are written to ``benchmarks/evidence/`` so published numbers can be
 checked against raw per-run data instead of being quoted without proof.
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import errno
 import json
 import os
 import platform
@@ -81,6 +82,51 @@ def verify_authorization(target: str, spec: dict) -> dict:
         "page_title": title,
         "marker": spec["marker"],
         "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def oracle_probe(ip: str, ports: list[int], timeout_ms: int) -> dict[int, str]:
+    """Independent ground truth from stdlib TCP connects, not rmap or Nmap.
+
+    Connect to the same resolved IPv4 address the scanners use: passing the
+    hostname to ``create_connection`` can try an unreachable IPv6 address last
+    and report ENETUNREACH even when IPv4 explicitly refuses the connection.
+    """
+    states: dict[int, str] = {}
+    for port in ports:
+        try:
+            with socket.create_connection((ip, port), timeout=timeout_ms / 1000):
+                states[port] = "open"
+        except ConnectionRefusedError:
+            states[port] = "closed"
+        except (socket.timeout, TimeoutError):
+            states[port] = "filtered"
+        except OSError as exc:
+            if exc.errno in (errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ENETDOWN):
+                states[port] = "filtered"
+            else:
+                die(f"independent oracle failed for {ip}:{port}: {exc}")
+    return states
+
+
+def confusion(detected: list[int], truth: dict[int, str], state: str) -> dict:
+    """TP/FP/FN/TN, precision, recall and accuracy for one state class."""
+    truth_set = {port for port, value in truth.items() if value == state}
+    detected_set = set(detected)
+    tp = len(truth_set & detected_set)
+    fp = len(detected_set - truth_set)
+    fn = len(truth_set - detected_set)
+    tn = len(set(truth) - truth_set - detected_set)
+    return {
+        "ground_truth_count": len(truth_set),
+        "detected_count": len(detected_set),
+        "true_positive": tp,
+        "false_positive": fp,
+        "false_negative": fn,
+        "true_negative": tn,
+        "precision": round(tp / (tp + fp), 4) if tp + fp else None,
+        "recall": round(tp / (tp + fn), 4) if tp + fn else None,
+        "accuracy": round((tp + tn) / len(truth), 4) if truth else None,
     }
 
 
@@ -153,13 +199,40 @@ def render_report(report: dict) -> str:
         f"- Open-port sets agree between tools: `{comparison['open_sets_agree']}`",
         f"- Filtered-port sets agree between tools: `{comparison['filtered_sets_agree']}`",
         "",
+        "## Accuracy vs independent TCP-connect oracle",
+        "",
+        "Ground truth was collected with a separate Python socket probe "
+        f"(`socket.create_connection` to `{report['resolved_ip']}`) over the same "
+        "port list: connect success = open, explicit refusal = closed, "
+        "timeout or unreachable = filtered.",
+        "",
+        "| Tool | Class | TP | FP | FN | TN | Precision | Recall | Accuracy |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for tool in ("rmap", "nmap"):
+        for state in ("open", "filtered"):
+            item = report["accuracy"][tool][state]
+            precision = "n/a" if item["precision"] is None else item["precision"]
+            recall = "n/a" if item["recall"] is None else item["recall"]
+            lines.append(
+                f"| {tool} | {state} | {item['true_positive']} | "
+                f"{item['false_positive']} | {item['false_negative']} | "
+                f"{item['true_negative']} | {precision} | {recall} | "
+                f"{item['accuracy']} |"
+            )
+    lines += [
+        "",
+        "The oracle is another external observation from the same network path, "
+        "not host-local configuration. Treat these figures as measured agreement "
+        "with that probe, not as universal scanner accuracy.",
+        "",
         "## What this does and does not prove",
         "",
         "- Both tools used TCP connect scans (`rmap` defaults, `nmap -sT -n -Pn`): "
         "no raw sockets, no root, no service payloads.",
-        "- A match between two scanners is **cross-tool agreement**, not ground "
-        "truth. Accuracy, false positives and false negatives are not reported "
-        "because the host configuration is outside our control.",
+        "- A match between two scanners is **cross-tool agreement**. The "
+        "accuracy table above is measured against an independent TCP-connect "
+        "oracle from the same network path, not against host-local config.",
         "- Times include process startup and depend on the network path, DNS, "
         "firewalls and machine load at that moment. No failed or slow run was "
         "discarded; every measured run is in the companion JSON file.",
@@ -282,6 +355,15 @@ def main() -> None:
     }
     rmap_time = summary["rmap"]["median_seconds"]
     nmap_time = summary["nmap"]["median_seconds"]
+    probed_ports = [int(part) for part in port_spec.split(",")]
+    ground_truth = oracle_probe(resolved_ip, probed_ports, timeout_ms)
+    accuracy = {
+        tool: {
+            "open": confusion(summary[tool]["open_ports"], ground_truth, "open"),
+            "filtered": confusion(summary[tool]["filtered_ports"], ground_truth, "filtered"),
+        }
+        for tool in ("rmap", "nmap")
+    }
     report = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "kind": "public-authorized-connect-scan",
@@ -308,6 +390,12 @@ def main() -> None:
         "environment": environment,
         "runs": all_runs,
         "summary": summary,
+        "ground_truth": {
+            "method": "python stdlib socket.create_connection (independent of rmap and nmap)",
+            "target_ip": resolved_ip,
+            "states": {str(port): state for port, state in ground_truth.items()},
+        },
+        "accuracy": accuracy,
         "comparison": {
             "median_time_ratio_rmap_over_nmap": (
                 round(rmap_time / nmap_time, 4) if nmap_time else None
@@ -318,7 +406,8 @@ def main() -> None:
             == summary["nmap"]["filtered_ports"],
         },
         "limitations": [
-            "Cross-tool agreement is not ground truth; accuracy is not reported.",
+            "Accuracy is measured against an independent TCP-connect oracle from the same "
+            "network path, not host-local configuration.",
             "Peak child RSS is a cumulative high-water mark for all child processes.",
             "Timings are a dated observation on one network path, not a general claim.",
         ],

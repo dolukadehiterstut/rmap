@@ -266,33 +266,95 @@ cargo build --release
 
 | Tool | Target | Ports | Median | p95 | Open ports |
 |------|--------|-------|-------:|----:|------------|
-| rmap 0.4.0 | scanme.nmap.org | 22,80,443,8080 | 0.2538 s | 0.2565 s | 22, 80 |
-| nmap `-sT` 7.993 | scanme.nmap.org | 22,80,443,8080 | 0.2635 s | 0.2692 s | 22, 80 |
-| rmap 0.4.0 | demo.owasp-juice.shop | 80,443,8080 | 0.1263 s | 0.1347 s | 80, 443, 8080 |
-| nmap `-sT` 7.993 | demo.owasp-juice.shop | 80,443,8080 | 0.1417 s | 0.1495 s | 80, 443, 8080 |
+| rmap 0.4.0 | scanme.nmap.org | 22,80,443,8080 | 0.2572 s | 0.2626 s | 22, 80 |
+| nmap `-sT` 7.993 | scanme.nmap.org | 22,80,443,8080 | 0.2797 s | 0.5183 s | 22, 80 |
+| rmap 0.4.0 | demo.owasp-juice.shop | 80,443,8080 | 0.1230 s | 0.1243 s | 80, 443, 8080 |
+| nmap `-sT` 7.993 | demo.owasp-juice.shop | 80,443,8080 | 0.1513 s | 0.1631 s | 80, 443, 8080 |
 
-Median time ratio rmap/Nmap: `0.9632` (scanme) and `0.8913` (Juice Shop).
+Median time ratio rmap/Nmap: `0.9196` (scanme) and `0.8130` (Juice Shop).
 All 5 runs per tool agreed, and both tools returned the same open-port sets.
+One Nmap scanme run took 0.518 s; it was kept — no run was discarded.
 Raw per-run data, exact commands, environment, permission sources and the live
 verification response are committed as evidence:
-[scanme JSON](benchmarks/evidence/scanme-nmap-20261129T2252Z.json),
-[scanme report](benchmarks/evidence/scanme-nmap-20261129T2252Z.md),
-[Juice Shop JSON](benchmarks/evidence/juice-shop-20261129T2252Z.json),
-[Juice Shop report](benchmarks/evidence/juice-shop-20261129T2252Z.md).
+[scanme JSON](benchmarks/evidence/scanme-nmap-20261129T2305Z.json),
+[scanme report](benchmarks/evidence/scanme-nmap-20261129T2305Z.md),
+[Juice Shop JSON](benchmarks/evidence/juice-shop-20261129T2305Z.json),
+[Juice Shop report](benchmarks/evidence/juice-shop-20261129T2305Z.md).
 
-**What this proves:** timing and cross-tool agreement for these ports on this
-network path at that time. **What it does not prove:** accuracy, FP/FN or
-superiority. The hosts are outside our control, so agreement between two
-scanners is not ground truth; no failed or slow run was dropped. Both tools used
-TCP connect scans only (no raw sockets, root or service payloads). A dedicated
-VPS measurement is still needed for a permanent controlled reference. An earlier
-0.3.0 snapshot remains in [docs/benchmark.md](docs/benchmark.md) for history.
+#### Accuracy vs an independent TCP oracle
+
+Ground truth here is a separate Python `socket.create_connection` probe against
+the **same resolved IPv4 address**, not rmap or Nmap. Connect success = open,
+explicit refusal = closed, timeout/unreachable = filtered. Per-class confusion
+matrix and precision/recall (open class, the class with positive ground truth):
+
+| Target | Tool | TP | FP | FN | TN | Precision | Recall |
+|--------|------|---:|---:|---:|---:|---:|---:|
+| scanme | rmap | 2 | 0 | 0 | 2 | 1.0000 | 1.0000 |
+| scanme | nmap | 2 | 0 | 0 | 2 | 1.0000 | 1.0000 |
+| Juice Shop | rmap | 3 | 0 | 0 | 0 | 1.0000 | 1.0000 |
+| Juice Shop | nmap | 3 | 0 | 0 | 0 | 1.0000 | 1.0000 |
+
+- **False positives:** 0 for both tools on both hosts.
+- **False negatives:** 0 for both tools on both hosts.
+- **Precision = recall = 1.0** for the open class on these small port sets.
+- Neither host had any filtered ground-truth ports, so filtered precision and
+  recall are `n/a` (all ports were correctly treated as non-filtered, TN = 4
+  and TN = 3 respectively).
+
+**Caveat:** the oracle is another observation from the same network path, not
+host-local configuration; the public hosts are outside our control. These
+figures show agreement with that probe on 4 and
+3 ports respectively — they are not universal scanner accuracy. The full
+per-class JSON (including the `filtered` rows) is in the linked evidence files.
+
+### UDP accuracy: open, closed and firewall-dropped packets
+
+Three separate fixtures are generated in a throwaway `unshare -Urn` user/network
+namespace. The DROP rule lives only in that namespace: the host firewall is never
+touched and rmap remains unprivileged. Reproduce with:
+
+```bash
+./benchmarks/scripts/udp_accuracy.py --root .
+cargo test --test udp_accuracy
+```
+
+| Ground truth | How it is made | rmap state | Expected |
+|---|---|---|---|
+| open UDP service | loopback socket replies `pong` | `open` (banner `pong`) | `open` |
+| closed UDP port | unbound port → ICMP port-unreachable | `closed` | `closed` |
+| firewall-dropped | `iptables -A INPUT -p udp --dport <port> -j DROP` in the child netns | `open\|filtered` | `open\|filtered` |
+
+| Class | TP | FP | FN | TN | Precision | Recall |
+|-------|---:|---:|---:|---:|---:|---:|
+| open | 1 | 0 | 0 | 2 | 1.0 | 1.0 |
+| closed | 1 | 0 | 0 | 2 | 1.0 | 1.0 |
+| open\|filtered (firewall drop) | 1 | 0 | 0 | 2 | 1.0 | 1.0 |
+
+Overall **3/3 fixtures classified correctly**. Evidence:
+[UDP JSON](benchmarks/evidence/udp-accuracy-20261129T2305Z.json) and
+[UDP report](benchmarks/evidence/udp-accuracy-20261129T2305Z.md). The three Rust
+integration tests are `open_udp_service_is_reported_open`,
+`closed_udp_port_is_reported_closed` and
+`firewall_dropped_udp_packets_are_reported_open_filtered`; the last one skips
+only where user namespaces or iptables are unavailable, and the committed
+evidence records a real run where it executed. Silence over UDP is inherently
+ambiguous: a firewall drop is conservatively reported as `open|filtered`, never
+as definitively open or closed.
+
+**What the public measurements prove:** timing, cross-tool agreement and
+agreement with an independent probe on these ports on this network path at that
+time. **What they do not prove:** universal accuracy or superiority. No failed or
+slow run was dropped. Both tools used TCP connect scans only (no raw sockets,
+root or service payloads). A dedicated VPS measurement is still needed for a
+permanent controlled reference. An earlier 0.3.0 snapshot remains in
+[docs/benchmark.md](docs/benchmark.md) for history.
 
 ### Test evidence
 
-`cargo test --all-targets` produced **157 passed, 0 failed** across 11 test
+`cargo test --all-targets` produced **161 passed, 0 failed** across 12 test
 binaries; the full output is committed at
-[benchmarks/evidence/test-run-20261129T2253Z.log](benchmarks/evidence/test-run-20261129T2253Z.log).
+[benchmarks/evidence/test-run-20261129T2308Z.log](benchmarks/evidence/test-run-20261129T2308Z.log).
 `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`,
 `cargo build --release --locked`, `cargo package --list`,
 `cargo publish --dry-run --locked` and `cargo +1.85.0 build --release --locked`

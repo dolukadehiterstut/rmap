@@ -62,19 +62,21 @@ def render_report(report: dict) -> str:
         "",
         "## Accuracy against expected ground truth",
         "",
-        "| Tool | TP | FP | FN | Accuracy | Filtered detected | Filtered agreement |",
-        "|---|---:|---:|---:|---:|---|---|",
+        "| Tool | TP | FP | FN | TN | Precision | Recall | Accuracy | Filtered detected |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
     for tool in ("rmap", "nmap"):
         item = report["summary"][tool]
         accuracy = item["open_accuracy"]
-        filtered = item["filtered_behaviour"]
-        accuracy_text = "n/a" if accuracy["accuracy"] is None else f"{accuracy['accuracy']:.0%}"
+
+        def fmt(value: float | None) -> str:
+            return "n/a" if value is None else f"{value:.0%}"
         lines.append(
             f"| {tool} | {accuracy['true_positive']} | {accuracy['false_positive']} | "
-            f"{accuracy['false_negative']} | {accuracy_text} | "
-            f"{', '.join(map(str, item['filtered_ports'])) or 'none'} | "
-            f"TP {filtered['true_positive']}, FP {filtered['false_positive']} |"
+            f"{accuracy['false_negative']} | {accuracy['true_negative']} | "
+            f"{fmt(accuracy['precision'])} | {fmt(accuracy['recall'])} | "
+            f"{fmt(accuracy['accuracy'])} | "
+            f"{', '.join(map(str, item['filtered_ports'])) or 'none'} |"
         )
     ratio = comparison["median_time_ratio_rmap_over_nmap"]
     lines += [
