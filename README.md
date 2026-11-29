@@ -9,7 +9,7 @@ Built on `tokio` for high-concurrency connect scanning, with CIDR support, host 
 banner grabbing and JSON output.
 
 > **Legal notice:** use `rmap` only on systems you own or are explicitly authorized to test.
-> See [SECURITY.md](SECURITY.MD).
+> See [SECURITY.md](SECURITY.md).
 
 ## Features
 
