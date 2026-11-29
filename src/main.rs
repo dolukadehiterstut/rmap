@@ -1,10 +1,12 @@
 mod ports;
+mod probe;
 mod target;
 mod util;
 
 use clap::Parser;
 use futures::{stream, StreamExt};
 use ports::service_name;
+use probe::grab_banner;
 use serde::Serialize;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -14,11 +16,7 @@ use std::{
     time::{Duration, Instant},
 };
 use target::{host_alive, measure_rtt, resolve};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpStream,
-    time::timeout,
-};
+use tokio::{net::TcpStream, time::timeout};
 use util::fmt_dur;
 
 #[derive(Parser)]
@@ -104,30 +102,6 @@ struct Report {
     ports_per_host: usize,
     duration_ms: u128,
     hosts: Vec<HostOut>,
-}
-
-async fn grab_banner(s: &mut TcpStream, port: u16) -> Option<String> {
-    let mut buf = [0u8; 512];
-    let mut n = match timeout(Duration::from_millis(300), s.read(&mut buf)).await {
-        Ok(Ok(n)) => n,
-        _ => 0,
-    };
-    if n == 0 && matches!(port, 80 | 8000 | 8008 | 8080 | 8081 | 8888) {
-        s.write_all(b"HEAD / HTTP/1.0\r\n\r\n").await.ok()?;
-        n = match timeout(Duration::from_millis(500), s.read(&mut buf)).await {
-            Ok(Ok(n)) => n,
-            _ => 0,
-        };
-    }
-    if n == 0 {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&buf[..n]).into_owned();
-    let line = text
-        .lines()
-        .find(|l| l.to_ascii_lowercase().starts_with("server:"))
-        .or_else(|| text.lines().next())?;
-    Some(line.trim().chars().take(80).collect())
 }
 
 async fn scan_port(ip: IpAddr, port: u16, cfg: Arc<Cfg>) -> (IpAddr, u16, State, Option<String>) {
