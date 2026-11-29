@@ -117,8 +117,8 @@ concurrency when `--max-rate` is absent).
 
 ## Benchmarks
 
-The numbers below are a **local loopback baseline**, not a remote-network
-benchmark. [docs/benchmark.md](docs/benchmark.md) contains the VPS measurement
+The numbers below are a **local loopback baseline only**, not a remote-network benchmark.
+[docs/benchmark.md](docs/benchmark.md) contains the VPS measurement
 template; its remote rows are intentionally left as `TBD` until you run the
 commands on your own host.
 
