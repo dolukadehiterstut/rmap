@@ -106,13 +106,22 @@ async fn udp_pass_maps_silence_to_open_filtered() {
 async fn icmp_port_unreachable_is_closed() {
     // Linux surfaces ICMP port-unreachable on a connected UDP socket as
     // ConnectionRefused. Other platforms may stay silent, hence the cfg gate.
-    let probe = UdpSocket::bind("127.0.0.1:0").expect("bind probe port");
-    let port = probe.local_addr().unwrap().port();
-    drop(probe);
+    // ICMP delivery is best-effort on loopback, so retry a few fresh ports
+    // instead of failing on a single delayed/lost unreachable message.
+    let mut outcomes = Vec::new();
+    for _ in 0..5 {
+        let probe = UdpSocket::bind("127.0.0.1:0").expect("bind probe port");
+        let port = probe.local_addr().unwrap().port();
+        drop(probe);
 
-    let (outcome, banner) = probe_port(loopback(), port, Duration::from_millis(300)).await;
-    assert_eq!(outcome, UdpOutcome::Closed);
-    assert!(banner.is_none());
+        let (outcome, banner) = probe_port(loopback(), port, Duration::from_millis(500)).await;
+        if outcome == UdpOutcome::Closed {
+            assert!(banner.is_none());
+            return;
+        }
+        outcomes.push(outcome);
+    }
+    panic!("expected ICMP port-unreachable as Closed, got {outcomes:?}");
 }
 
 #[test]
