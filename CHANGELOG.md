@@ -31,6 +31,14 @@ Semantic Versioning.
   the GitHub Release idempotently and publishes via crates.io OIDC Trusted
   Publishing. CI now also runs package validation.
 
+### Changed
+
+- Bounded service-signature parsing: user TOML is limited to 1 MiB, 128
+  signatures and 2,048-byte patterns, with a 512 KiB compiled-regex size limit.
+  A Linux `VmHWM` regression test and a committed `memory_probe` run verify that
+  malformed input allocations stay bounded after the 506 MB fuzz-process peak
+  investigation.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

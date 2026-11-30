@@ -249,6 +249,86 @@ fn fuzz_targets_are_isolated_and_documented() {
 }
 
 #[test]
+fn memory_bounds_are_enforced_documented_and_measured() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for path in [
+        "src/service.rs",
+        "tests/memory_bounds.rs",
+        "examples/memory_probe.rs",
+        "benchmarks/evidence/memory-probe-20261129T2357Z.log",
+    ] {
+        assert!(root.join(path).exists(), "missing memory file {path}");
+    }
+
+    let source = read("src/service.rs");
+    for phrase in [
+        "MAX_SIGNATURES",
+        "MAX_PATTERN_BYTES",
+        "MAX_TOML_BYTES",
+        "size_limit(REGEX_SIZE_LIMIT)",
+    ] {
+        assert!(source.contains(phrase), "parser is missing {phrase:?}");
+    }
+    let regression = read("tests/memory_bounds.rs");
+    for phrase in ["VmHWM", "MAX_GROWTH_KB", "ITERATIONS"] {
+        assert!(
+            regression.contains(phrase),
+            "memory test missing {phrase:?}"
+        );
+    }
+    let probe = read("examples/memory_probe.rs");
+    assert!(probe.contains("VmHWM"), "probe must measure peak RSS");
+
+    let evidence = read("benchmarks/evidence/memory-probe-20261129T2357Z.log");
+    for phrase in [
+        "limits: MAX_SIGNATURES=128 MAX_PATTERN_BYTES=2048 MAX_TOML_BYTES=1048576",
+        "bounded_adversarial",
+        "too_many_signatures: VmHWM",
+        "expanding_regex: VmHWM",
+        "oversized_document: VmHWM",
+        "accepted=false",
+    ] {
+        assert!(
+            evidence.contains(phrase),
+            "memory evidence missing {phrase:?}"
+        );
+    }
+    // Rejected adversarial documents must not allocate at all.
+    for line in evidence.lines().filter(|line| {
+        line.starts_with("too_many_signatures:")
+            || line.starts_with("expanding_regex:")
+            || line.starts_with("oversized_document:")
+    }) {
+        assert!(
+            line.contains("delta 0") && line.ends_with("accepted=false"),
+            "rejected input grew memory: {line}"
+        );
+    }
+
+    let guide = read("docs/service-signatures.md");
+    for phrase in ["1 MiB", "128", "2,048", "512 KiB"] {
+        assert!(guide.contains(phrase), "signature guide missing {phrase:?}");
+    }
+    let readme = read("README.md");
+    for phrase in [
+        "### Memory bounds for malformed signatures",
+        "506 MB peak RSS",
+        "14,280 KB",
+        "MAX_SIGNATURES",
+        "tests/memory_bounds.rs",
+        "benchmarks/evidence/memory-probe-20261129T2357Z.log",
+        "163 passed, 0 failed",
+    ] {
+        assert!(readme.contains(phrase), "README is missing {phrase:?}");
+    }
+    let changelog = read("CHANGELOG.md");
+    assert!(
+        changelog.contains("Bounded service-signature parsing"),
+        "CHANGELOG is missing the memory-bounds change"
+    );
+}
+
+#[test]
 fn benchmark_harness_is_present_and_fail_closed() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     for path in [
@@ -359,7 +439,7 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "benchmarks/evidence/scanme-nmap-20261129T2305Z.md",
         "benchmarks/evidence/juice-shop-20261129T2305Z.json",
         "benchmarks/evidence/juice-shop-20261129T2305Z.md",
-        "benchmarks/evidence/test-run-20261129T2336Z.log",
+        "benchmarks/evidence/test-run-20261129T2359Z.log",
     ] {
         assert!(root.join(path).exists(), "missing evidence file {path}");
     }
@@ -370,7 +450,7 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "https://owasp.org/www-project-juice-shop/",
         "benchmarks/evidence/scanme-nmap-20261129T2305Z.json",
         "benchmarks/evidence/juice-shop-20261129T2305Z.json",
-        "benchmarks/evidence/test-run-20261129T2336Z.log",
+        "benchmarks/evidence/test-run-20261129T2359Z.log",
         "passed, 0 failed",
     ] {
         assert!(readme.contains(link), "README is missing {link:?}");
@@ -380,7 +460,7 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "False negatives",
         "Precision | Recall",
         "independent TCP oracle",
-        "161 passed, 0 failed",
+        "163 passed, 0 failed",
     ] {
         assert!(readme.contains(phrase), "README is missing {phrase:?}");
     }

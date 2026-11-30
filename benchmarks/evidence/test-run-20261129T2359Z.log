@@ -1,0 +1,250 @@
+   Compiling rmap-scanner v0.4.0 (/home/unxoly/Desktop/projects/rmap)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running unittests src/lib.rs (target/debug/build/rmap-scanner/d7bcdbac031b7929/out/rmap-d7bcdbac031b7929)
+
+running 87 tests
+test adaptive::tests::empty_window_does_not_change_concurrency ... ok
+test adaptive::tests::rst_ratio_is_measured_but_does_not_penalize ... ok
+test adaptive::tests::decrease_respects_minimum_and_counts_only_changes ... ok
+test adaptive::tests::initial_state_is_clamped ... ok
+test adaptive::tests::growth_never_exceeds_ceiling ... ok
+test adaptive::tests::summary_reports_fixed_and_adaptive_passes ... ok
+test adaptive::tests::three_clean_windows_grow_by_ten_percent ... ok
+test adaptive::tests::timeout_spike_halves_concurrency ... ok
+test adaptive::tests::windows_are_time_gated_by_injected_clock ... ok
+test os::tests::bare_openssh_is_only_low_confidence ... ok
+test os::tests::combined_linux_hints_reach_medium_by_scoring ... ok
+test os::tests::bsd_and_macos_banners_classify_correctly ... ok
+test os::tests::evidence_is_deduplicated_and_stable ... ok
+test os::tests::conflicting_equal_evidence_is_unknown ... ok
+test os::tests::insufficient_evidence_is_unknown ... ok
+test os::tests::labels_are_display_ready ... ok
+test os::tests::linux_distribution_banner_is_high_confidence ... ok
+test os::tests::stronger_evidence_wins_over_weaker_conflict ... ok
+test os::tests::windows_iis_is_high_confidence ... ok
+test output::tests::json_has_stable_field_order ... ok
+test output::tests::terminal_renders_udp_rows_and_open_filtered_state ... ok
+test output::tests::terminal_lists_few_filtered_ports_but_not_many ... ok
+test output::tests::terminal_reports_concurrency_changes ... ok
+test output::tests::terminal_shows_detected_version_in_service_column ... ok
+test output::tests::terminal_without_banner_keeps_the_report ... ok
+test output::tests::terminal_starts_with_logo_but_json_does_not ... ok
+test ports::tests::dedups_and_sorts ... ok
+test ports::tests::known_services ... ok
+test ports::tests::parses_ranges_and_lists ... ok
+test ports::tests::parses_single_port ... ok
+test ports::tests::rejects_invalid_input ... ok
+test ports::tests::select_ports_propagates_parse_errors ... ok
+test probe::tests::active_probes_are_port_specific ... ok
+test probe::tests::banner_is_truncated_to_eighty_chars ... ok
+test ports::tests::select_ports_keeps_historical_precedence ... ok
+test ports::tests::top_ports_clamps_to_valid_range ... ok
+test output::tests::build_hosts_uses_the_supplied_detector ... ok
+test probe::tests::reads_a_server_banner ... ok
+test scan::tests::adaptive_pass_clamps_initial_concurrency_to_ceiling ... ok
+test ports::tests::embedded_list_is_valid_and_unique ... ok
+test scan::tests::rescan_estimate_uses_concurrency ... ok
+test scan::tests::rescan_stops_when_less_than_one_percent_is_resolved ... ok
+test scan::tests::adaptive_pass_grows_after_clean_windows ... ok
+test scan::tests::detects_open_and_closed_port ... ok
+test scan::tests::run_pass_classifies_listener_as_open ... ok
+test scan::tests::adaptive_pass_lowers_concurrency_on_timeouts ... ok
+test service::tests::adversarial_signature_documents_are_bounded ... ok
+test service::tests::malformed_signatures_are_rejected_at_compile_time ... ok
+test service::tests::parse_rejects_malformed_documents ... ok
+test service::tests::embedded_signatures_are_valid ... ok
+test output::tests::aggregates_and_sorts_results ... ok
+test output::tests::empty_hosts_are_kept_only_when_requested ... ok
+test output::tests::build_hosts_falls_back_to_port_label ... ok
+test output::tests::build_hosts_separates_udp_silence_from_tcp_filtered ... ok
+test output::tests::terminal_renders_the_heuristic_os_section ... ok
+test output::tests::build_hosts_uses_detected_service_and_version ... ok
+test service::tests::version_extraction_stops_at_separators ... ok
+test target::tests::ipv6_loopback_is_probed_with_tcp_not_ndp ... ok
+test target::tests::loopback_counts_as_alive ... ok
+test service::tests::unknown_port_without_banner_is_not_reported ... ok
+test target::tests::resolves_cidr_hosts ... ok
+test target::tests::loopback_has_a_measurable_rtt ... ok
+test service::tests::port_label_is_a_low_confidence_fallback ... ok
+test target::tests::resolves_ip_literal_without_dns ... ok
+test target::tests::resolves_ipv6_literal_and_mapped_ipv4 ... ok
+test udp::tests::classify_covers_responded_closed_and_silent ... ok
+test udp::tests::embedded_probes_are_valid ... ok
+test service::tests::regex_matching_is_case_insensitive ... ok
+test target::tests::parse_literal_is_pure_and_caps_cidr_hosts ... ok
+test util::tests::concurrency_is_never_zero ... ok
+test udp::tests::parse_rejects_bad_hex_and_duplicates ... ok
+test util::tests::formats_seconds_and_minutes ... ok
+test service::tests::version_regex_accepts_named_and_positional_groups ... ok
+test util::tests::ipv6_concurrency_is_capped_but_never_zero ... ok
+test udp::tests::responsive_udp_service_is_open ... ok
+test target::tests::resolves_ipv6_cidr_with_a_size_guard ... ok
+test util::tests::shuffle_keeps_every_element ... ok
+test service::tests::detects_server_header_and_http_status_line ... ok
+test service::tests::port_specific_signatures_ignore_other_ports ... ok
+test scan::tests::unreachable_target_is_filtered ... ok
+test target::tests::unresolvable_target_yields_no_hosts ... ok
+test ports::tests::top_ports_fills_beyond_the_embedded_list ... ok
+test ports::tests::top_ports_returns_requested_count ... ok
+test probe::tests::active_probe_extracts_redis_version_line ... ok
+test probe::tests::active_probe_reads_memcached_version ... ok
+test probe::tests::http_fallback_extracts_server_header ... ok
+test probe::tests::silent_server_yields_no_banner ... ok
+
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running unittests src/main.rs (target/debug/build/rmap-scanner/06e4af07cbb3361b/out/rmap-06e4af07cbb3361b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/adaptive.rs (target/debug/build/rmap-scanner/ba9b0ddd5e583c6b/out/adaptive-ba9b0ddd5e583c6b)
+
+running 5 tests
+test help_documents_adaptive_defaults_once ... ok
+test adaptive_summary_is_printed_without_json ... ok
+test no_adapt_reports_fixed_concurrency ... ok
+test min_concurrency_is_clamped_to_starting_concurrency ... ok
+test max_rate_is_accepted_by_the_adaptive_pass ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/cli_parse.rs (target/debug/build/rmap-scanner/65ae19ea0f3ec316/out/cli_parse-65ae19ea0f3ec316)
+
+running 15 tests
+test missing_target_is_a_clap_error ... ok
+test non_numeric_top_is_a_clap_error ... ok
+test version_is_reported ... ok
+test help_lists_every_existing_flag ... ok
+test unknown_flag_is_a_clap_error ... ok
+test invalid_port_specs_exit_with_code_2 ... ok
+test cidr_target_expands_to_usable_hosts ... ok
+test duplicate_ports_are_deduplicated ... ok
+test finished_scan_exits_zero_even_without_open_ports ... ok
+test range_and_list_spec_is_accepted ... ok
+test single_port_spec_selects_one_port ... ok
+test top_one_selects_one_port ... ok
+test top_takes_precedence_over_ports ... ok
+test top_zero_is_clamped_to_one_port ... ok
+test banner_is_on_stdout_by_default_and_no_banner_suppresses_it ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/docs.rs (target/debug/build/rmap-scanner/1d6d30b47bc685ff/out/docs-1d6d30b47bc685ff)
+
+running 24 tests
+test aur_binary_package_and_srcinfo_are_consistent ... ok
+test ci_triggers_on_main_not_master ... ok
+test ci_runs_all_required_checks ... ok
+test os_detection_docs_state_the_heuristic_limits ... ok
+test exit_code_contract_is_documented_and_tested ... ok
+test readme_documents_adaptive_concurrency_flags ... ok
+test benchmark_doc_reports_real_measurements ... ok
+test readme_documents_service_detection ... ok
+test readme_documents_ipv6_support ... ok
+test benchmark_harness_is_present_and_fail_closed ... ok
+test readme_documents_udp_scanning ... ok
+test legal_notice_and_security_link_are_preserved ... ok
+test json_schema_doc_matches_the_current_version ... ok
+test readme_first_ten_lines_cover_purpose_and_real_output ... ok
+test release_assets_pin_version_and_publish_path ... ok
+test readme_has_a_machine_readable_json_example ... ok
+test release_workflow_uses_oidc_and_checksums_without_hardcoded_tokens ... ok
+test readme_has_requirements_and_limitations ... ok
+test local_docs_and_demo_links_exist ... ok
+test service_signatures_are_documented_as_toml_regex ... ok
+test memory_bounds_are_enforced_documented_and_measured ... ok
+test public_benchmark_evidence_is_allowlisted_and_documented ... ok
+test udp_accuracy_evidence_is_isolated_and_documented ... ok
+test fuzz_targets_are_isolated_and_documented ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/exit_codes.rs (target/debug/build/rmap-scanner/00473250b1907d93/out/exit_codes-00473250b1907d93)
+
+running 3 tests
+test invalid_arguments_exit_two ... ok
+test finished_scan_exits_zero_even_with_no_open_ports ... ok
+test runtime_failure_exits_three ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/ipv6.rs (target/debug/build/rmap-scanner/48922e71a47b120d/out/ipv6-48922e71a47b120d)
+
+running 4 tests
+test ipv6_cidr_expands_to_multiple_hosts ... ok
+test ipv6_literal_is_scanned ... ok
+test ipv6_scan_uses_lower_concurrency ... ok
+test ipv4_mapped_target_is_reported_as_ipv4 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/json_schema.rs (target/debug/build/rmap-scanner/023784e782017b62/out/json_schema-023784e782017b62)
+
+running 6 tests
+test top_level_keys_are_in_documented_order ... ok
+test detected_service_fields_are_populated_with_banner ... ok
+test schema_version_is_three ... ok
+test top_level_types_are_stable ... ok
+test host_and_port_keys_are_in_documented_order ... ok
+test udp_silence_uses_open_filtered_fields ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/memory_bounds.rs (target/debug/build/rmap-scanner/ae44f0b1d94846c2/out/memory_bounds-ae44f0b1d94846c2)
+
+running 1 test
+test malformed_signature_input_keeps_peak_memory_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.19s
+
+     Running tests/os_detect.rs (target/debug/build/rmap-scanner/ce0c224cdd0ac86d/out/os_detect-ce0c224cdd0ac86d)
+
+running 4 tests
+test default_scans_keep_the_v3_shape_without_an_os_key ... ok
+test terminal_report_shows_the_guess ... ok
+test silent_host_is_reported_as_unknown ... ok
+test os_detect_adds_an_evidence_backed_guess_to_json ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/service.rs (target/debug/build/rmap-scanner/aa36775ec83ea95f/out/service-aa36775ec83ea95f)
+
+running 6 tests
+test invalid_probe_dir_is_reported_before_scanning ... ok
+test fixture_banners_detect_expected_services ... ok
+test user_signatures_take_precedence_over_embedded_ones ... ok
+test probe_dir_signatures_are_used_by_the_binary ... ok
+test banner_flag_shows_detected_version_in_terminal ... ok
+test service_flag_forces_active_probe_without_banner_flag ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/udp.rs (target/debug/build/rmap-scanner/75812c81bb74026d/out/udp-75812c81bb74026d)
+
+running 6 tests
+test classify_covers_responded_closed_and_silent ... ok
+test icmp_port_unreachable_is_closed ... ok
+test udp_pass_maps_loopback_response_to_open ... ok
+test cli_udp_reports_response_as_open_without_tcp_rescan ... ok
+test udp_pass_maps_silence_to_open_filtered ... ok
+test cli_udp_reports_silent_port_as_open_filtered ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/udp_accuracy.rs (target/debug/build/rmap-scanner/64fdaeb0556dcdde/out/udp_accuracy-64fdaeb0556dcdde)
+
+running 3 tests
+test open_udp_service_is_reported_open ... ok
+test closed_udp_port_is_reported_closed ... ok
+test firewall_dropped_udp_packets_are_reported_open_filtered ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running unittests examples/memory_probe.rs (target/debug/build/rmap-scanner/240f407fc18e67ce/out/memory_probe-240f407fc18e67ce)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

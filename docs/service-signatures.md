@@ -35,3 +35,13 @@ rmap 10.0.0.5 -p 9000 -b --probe-dir ./my-signatures --json
 Invalid TOML, unknown confidence values, empty names/regexes and invalid
 regular expressions abort the scan with a clear error **before** any probes
 are sent. No signature file is fetched from the network.
+
+## Input limits
+
+User files are bounded so a malformed document cannot request an unbounded
+automaton: each `.toml` file is limited to **1 MiB** (1,048,576 bytes), at most
+**128** `[[signature]]` entries, each `match`/`version` pattern to **2,048**
+bytes, and each compiled regex to a **512 KiB** automaton. Exceeding any limit
+produces a clear error before probing. The embedded table (19 entries, 2,962
+bytes) is far below these caps. See `tests/memory_bounds.rs` and
+`examples/memory_probe.rs` for the Linux `VmHWM` regression and measurement.

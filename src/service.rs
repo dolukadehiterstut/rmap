@@ -13,6 +13,16 @@ use serde::Deserialize;
 
 const SIGNATURE_DATA: &str = include_str!("../data/service-signatures.toml");
 
+/// Hard limits for user-supplied signature files. The embedded table has 19
+/// entries and is ~3 KB, so these leave ample room for real custom signatures
+/// while keeping a malformed document from compiling an unbounded number of
+/// large automata. Fuzz runs showed process RSS growing with repeated regex
+/// compilation; these caps bound the memory needed by any single input.
+pub const MAX_SIGNATURES: usize = 128;
+pub const MAX_PATTERN_BYTES: usize = 2048;
+pub const MAX_TOML_BYTES: usize = 1024 * 1024;
+const REGEX_SIZE_LIMIT: usize = 512 * 1024;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Confidence {
@@ -72,13 +82,25 @@ fn compile(pattern: &str, field: &str, name: &str) -> Result<Regex, String> {
             "signature {name:?}: {field} regex must not be empty"
         ));
     }
+    if pattern.len() > MAX_PATTERN_BYTES {
+        return Err(format!(
+            "signature {name:?}: {field} regex exceeds {MAX_PATTERN_BYTES} bytes"
+        ));
+    }
     RegexBuilder::new(pattern)
         .case_insensitive(true)
+        .size_limit(REGEX_SIZE_LIMIT)
         .build()
         .map_err(|e| format!("signature {name:?}: invalid {field} regex: {e}"))
 }
 
 fn compile_all(signatures: Vec<Signature>) -> Result<Detector, String> {
+    if signatures.len() > MAX_SIGNATURES {
+        return Err(format!(
+            "too many signatures: {} > {MAX_SIGNATURES}",
+            signatures.len()
+        ));
+    }
     let mut compiled = Vec::with_capacity(signatures.len());
     for sig in signatures {
         if sig.name.trim().is_empty() {
@@ -103,6 +125,9 @@ fn compile_all(signatures: Vec<Signature>) -> Result<Detector, String> {
 
 /// Parse a TOML document containing one or more `[[signature]]` entries.
 fn parse(data: &str) -> Result<Vec<Signature>, String> {
+    if data.len() > MAX_TOML_BYTES {
+        return Err(format!("signature TOML exceeds {MAX_TOML_BYTES} bytes"));
+    }
     let file: SignatureFile =
         toml::from_str(data).map_err(|e| format!("invalid signature TOML: {e}"))?;
     if file.signature.is_empty() {
@@ -247,6 +272,34 @@ mod tests {
             "[[signature]]\nname = \"http\"\nconfidence = \"high\"\nmatch = 'http'\nversion = '('\n"
         )
         .is_err());
+    }
+
+    #[test]
+    fn adversarial_signature_documents_are_bounded() {
+        // Oversized document, signature count and pattern length are all
+        // rejected before any regex is compiled.
+        let huge = format!("# {}\n", "x".repeat(MAX_TOML_BYTES));
+        let error = parse(&huge).unwrap_err();
+        assert!(error.contains("exceeds"), "{error}");
+
+        let many = (0..=MAX_SIGNATURES)
+            .map(|i| format!("[[signature]]\nname = \"s{i}\"\nconfidence = \"low\"\nmatch = 'x'\n"))
+            .collect::<String>();
+        let error = Detector::from_toml(&many).unwrap_err();
+        assert!(error.contains("too many signatures"), "{error}");
+
+        let long_pattern = format!(
+            "[[signature]]\nname = \"s\"\nconfidence = \"low\"\nmatch = '{}'\n",
+            "x".repeat(MAX_PATTERN_BYTES + 1)
+        );
+        let error = Detector::from_toml(&long_pattern).unwrap_err();
+        assert!(error.contains("exceeds"), "{error}");
+
+        // A pattern whose NFA would exceed the size limit is rejected rather
+        // than allocating an unbounded automaton.
+        let expanding =
+            "[[signature]]\nname = 's'\nconfidence = 'low'\nmatch = '(?:a|b){100000}'\n";
+        assert!(Detector::from_toml(expanding).is_err());
     }
 
     #[test]

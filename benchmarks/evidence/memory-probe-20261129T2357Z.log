@@ -1,0 +1,9 @@
+   Compiling rmap-scanner v0.4.0 (/home/unxoly/Desktop/projects/rmap)
+    Finished `release` profile [optimized] target(s) in 11.28s
+     Running `target/release/examples/memory_probe`
+limits: MAX_SIGNATURES=128 MAX_PATTERN_BYTES=2048 MAX_TOML_BYTES=1048576
+embedded_detector: VmHWM 2588 -> 4988 KB (delta 2400) accepted=true
+bounded_adversarial: VmHWM 4988 -> 19268 KB (delta 14280) accepted=true
+too_many_signatures: VmHWM 19104 -> 19104 KB (delta 0) accepted=false
+expanding_regex: VmHWM 19104 -> 19104 KB (delta 0) accepted=false
+oversized_document: VmHWM 19104 -> 19104 KB (delta 0) accepted=false

@@ -352,13 +352,14 @@ permanent controlled reference. An earlier 0.3.0 snapshot remains in
 
 ### Test evidence
 
-`cargo test --all-targets` produced **161 passed, 0 failed** across 12 test
+`cargo test --all-targets` produced **163 passed, 0 failed** across 14 test
 binaries; the full output is committed at
-[benchmarks/evidence/test-run-20261129T2336Z.log](benchmarks/evidence/test-run-20261129T2336Z.log).
-`cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`,
-`cargo build --release --locked`, `cargo package --list`,
-`cargo publish --dry-run --locked` and `cargo +1.85.0 build --release --locked`
-also passed locally.
+[benchmarks/evidence/test-run-20261129T2359Z.log](benchmarks/evidence/test-run-20261129T2359Z.log).
+This includes the Linux high-water-mark regression in
+`tests/memory_bounds.rs`. `cargo fmt --all -- --check`,
+`cargo clippy --all-targets -- -D warnings`, `cargo build --release --locked`,
+`cargo package --list`, `cargo publish --dry-run --locked` and
+`cargo +1.85.0 build --release --locked` also passed locally.
 
 ### GitHub Actions proof
 
@@ -404,6 +405,44 @@ Evidence: [raw log](fuzz/evidence/fuzz-20261129T2331Z.log),
 [JSON stats](fuzz/evidence/fuzz-20261129T2331Z.json) and
 [summary](fuzz/evidence/fuzz-20261129T2331Z.md). The fuzz workspace is isolated
 from the published crate.
+
+### Memory bounds for malformed signatures
+
+The `signature_parser` fuzz run reported **506 MB peak RSS** (40 MB at the first
+sample, 5,079 RSS samples over 60 s, 5,071 new corpus units). Inspecting the
+[raw log](fuzz/evidence/fuzz-20261129T2331Z.log) shows a gradual rise, not a
+single large allocation: libFuzzer keeps the growing corpus while feeding tens
+of thousands of generated TOML documents through the regex compiler. The
+production parser had no limit on document size, signature count or compiled
+regex size, so one adversarial input could request an arbitrarily large
+automaton. (The other two targets also grew — 477 MB and 342 MB — for the same
+reason; RSS is the **fuzzer process**, not the scanner's steady-state usage.)
+
+[`src/service.rs`](src/service.rs) now enforces hard bounds: `MAX_TOML_BYTES`
+1 MiB, `MAX_SIGNATURES` 128, `MAX_PATTERN_BYTES` 2,048 and a regex compiler
+`size_limit` of 512 KiB. The embedded table has 19 entries and is 2,962 bytes,
+so real custom signature files still fit comfortably. Oversized documents,
+too many signatures and patterns whose NFA would exceed the limit are rejected
+with a clear error before any scan starts.
+
+Measured with [`examples/memory_probe.rs`](examples/memory_probe.rs)
+(`cargo run --release --example memory_probe`), Linux `VmHWM` before/after each
+input; [committed output](benchmarks/evidence/memory-probe-20261129T2357Z.log):
+
+| Case | VmHWM delta | Accepted |
+|------|------------:|----------|
+| Embedded detector | 2,400 KB | yes |
+| 32 bounded adversarial signatures (`[a-z]{1,1000}`) | 14,280 KB | yes |
+| 129 signatures | 0 KB | no |
+| Expanding regex `(?:a|b){100000}` | 0 KB | no |
+| 1 MiB+ document | 0 KB | no |
+
+[`tests/memory_bounds.rs`](tests/memory_bounds.rs) turns this into a Linux
+regression test: 16 iterations of a maximal bounded TOML must keep VmHWM growth
+below 64 MiB on every CI run; representative measured deltas are in the probe
+log above). This bounds **per-input parser allocations**; it does not claim
+that libFuzzer's own allocator or corpus never grows during a long campaign,
+and a green test is not a proof that every possible regex is cheap.
 
 ## Roadmap
 
