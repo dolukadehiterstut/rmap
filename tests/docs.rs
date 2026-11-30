@@ -317,7 +317,7 @@ fn memory_bounds_are_enforced_documented_and_measured() {
         "MAX_SIGNATURES",
         "tests/memory_bounds.rs",
         "benchmarks/evidence/memory-probe-20261129T2357Z.log",
-        "163 passed, 0 failed",
+        "164 passed, 0 failed",
     ] {
         assert!(readme.contains(phrase), "README is missing {phrase:?}");
     }
@@ -439,7 +439,7 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "benchmarks/evidence/scanme-nmap-20261129T2305Z.md",
         "benchmarks/evidence/juice-shop-20261129T2305Z.json",
         "benchmarks/evidence/juice-shop-20261129T2305Z.md",
-        "benchmarks/evidence/test-run-20261129T2359Z.log",
+        "benchmarks/evidence/test-run-20261130T0004Z.log",
     ] {
         assert!(root.join(path).exists(), "missing evidence file {path}");
     }
@@ -450,7 +450,7 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "https://owasp.org/www-project-juice-shop/",
         "benchmarks/evidence/scanme-nmap-20261129T2305Z.json",
         "benchmarks/evidence/juice-shop-20261129T2305Z.json",
-        "benchmarks/evidence/test-run-20261129T2359Z.log",
+        "benchmarks/evidence/test-run-20261130T0004Z.log",
         "passed, 0 failed",
     ] {
         assert!(readme.contains(link), "README is missing {link:?}");
@@ -460,7 +460,7 @@ fn public_benchmark_evidence_is_allowlisted_and_documented() {
         "False negatives",
         "Precision | Recall",
         "independent TCP oracle",
-        "163 passed, 0 failed",
+        "164 passed, 0 failed",
     ] {
         assert!(readme.contains(phrase), "README is missing {phrase:?}");
     }

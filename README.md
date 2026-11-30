@@ -352,9 +352,9 @@ permanent controlled reference. An earlier 0.3.0 snapshot remains in
 
 ### Test evidence
 
-`cargo test --all-targets` produced **163 passed, 0 failed** across 14 test
+`cargo test --all-targets` produced **164 passed, 0 failed** across 14 test
 binaries; the full output is committed at
-[benchmarks/evidence/test-run-20261129T2359Z.log](benchmarks/evidence/test-run-20261129T2359Z.log).
+[benchmarks/evidence/test-run-20261130T0004Z.log](benchmarks/evidence/test-run-20261130T0004Z.log).
 This includes the Linux high-water-mark regression in
 `tests/memory_bounds.rs`. `cargo fmt --all -- --check`,
 `cargo clippy --all-targets -- -D warnings`, `cargo build --release --locked`,
