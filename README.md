@@ -363,21 +363,34 @@ This includes the Linux high-water-mark regression in
 
 ### GitHub Actions proof
 
-The **same** commands and test suite also passed on GitHub Actions for commit
-[`e48b92b`](https://github.com/dolukadehiterstut/rmap/commit/e48b92b):
+The **same** commands and test suite passed on GitHub Actions for the latest
+code commit [`4200a5a`](https://github.com/dolukadehiterstut/rmap/commit/4200a5a)
+(memory bounds, guardrails and 164-test evidence):
 
-- [Run 46321705475](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475)
-  — `completed` / `success` (2026-11-29).
-- [fmt, clippy, test, release build](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475/job/141531080096)
-  — success: **161 passed, 0 failed** across 12 test binaries, the same count as
-  locally. This includes all three UDP accuracy tests:
-  `open_udp_service_is_reported_open`, `closed_udp_port_is_reported_closed` and
-  `firewall_dropped_udp_packets_are_reported_open_filtered` (no skip).
-- [Rust 1.85.0 (MSRV) build](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475/job/141531080160)
+- [Run 46326757513](https://github.com/dolukadehiterstut/rmap/actions/runs/46326757513)
+  — `completed` / `success` (2026-11-30).
+- [fmt, clippy, test, release build](https://github.com/dolukadehiterstut/rmap/actions/runs/46326757513/job/141547233515)
+  — success: **164 passed, 0 failed** across 14 test binaries, the same count as
+  locally. This includes the three UDP accuracy tests
+  (`open_udp_service_is_reported_open`, `closed_udp_port_is_reported_closed`,
+  `firewall_dropped_udp_packets_are_reported_open_filtered`, no skip), the
+  `adversarial_signature_documents_are_bounded` unit test, the
+  `malformed_signature_input_keeps_peak_memory_bounded` `VmHWM` regression and
+  the documentation guardrails. The same job also ran `cargo package --list`
+  and `cargo publish --dry-run --locked` successfully.
+- [Rust 1.85.0 (MSRV) build](https://github.com/dolukadehiterstut/rmap/actions/runs/46326757513/job/141547233543)
   — success.
-- [cargo audit](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475/job/141531080127)
-  and [cargo deny check](https://github.com/dolukadehiterstut/rmap/actions/runs/46321705475/job/141531079890)
+- [cargo audit](https://github.com/dolukadehiterstut/rmap/actions/runs/46326757513/job/141547233551)
+  and [cargo deny check](https://github.com/dolukadehiterstut/rmap/actions/runs/46326757513/job/141547233304)
   — both success.
+
+**Evidence timestamp check.** Filenames use the UTC minute the run started;
+files are written when it finishes. Filesystem mtimes are
+`2026-11-29T23:34:36Z` for the fuzz log/JSON (start `23:31Z`),
+`2026-11-29T23:57:19Z` for the memory probe and `2026-11-30T00:04:39Z` for the
+current test log. They were checked against `date -u` before publication (at
+`23:51:36Z` the 23:31Z/23:36Z files were already in the past), so none of the
+committed evidence was published before it existed.
 
 The workflow runs `cargo fmt --all -- --check`, `cargo clippy --all-targets --
 -D warnings`, `cargo test --all-targets`, `cargo build --release`,
